@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ember Depths</title>
+  <title>Frozen Caverns</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,12 +17,12 @@
       --line: rgba(255, 185, 92, 0.34);
       --text: #f6ebdc;
       --muted: #c7b7a2;
-      --lava: #ff5424;
-      --ember: #ffbd5f;
+      --lava: #67c7ff;
+      --ember: #bff6ff;
       --rare: #67c7ff;
       --epic: #c779ff;
       --legendary: #ffcf5f;
-      --boss: #ff4a24;
+      --boss: #67c7ff;
     }
 
     html,
@@ -258,6 +258,26 @@
       gap: 22px;
       align-items: end;
       position: relative;
+    }
+
+    .menu::after {
+      content: "DUNGEON 2D";
+      position: absolute;
+      left: 50%;
+      top: -74px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      color: #fff6df;
+      font-size: clamp(34px, 7vw, 74px);
+      font-weight: 900;
+      letter-spacing: 0;
+      text-shadow:
+        0 4px 0 #140b0b,
+        0 0 18px rgba(255, 207, 95, 0.44),
+        0 0 44px rgba(103, 199, 255, 0.28);
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     .menu::before {
@@ -917,6 +937,80 @@
       text-align: center;
       font-size: 14px;
       pointer-events: none;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(6px);
+    }
+
+    .boss-frame {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 92px;
+      transform: translateX(-50%);
+      width: min(720px, calc(100vw - 36px));
+      padding: 7px 10px 9px;
+      border: 2px solid rgba(255, 241, 214, 0.2);
+      border-radius: 5px;
+      background: linear-gradient(180deg, rgba(9, 7, 10, 0.86), rgba(9, 7, 10, 0.58));
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .boss-frame.visible {
+      opacity: 1;
+    }
+
+    .boss-name {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 5px;
+      color: #fff6df;
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .boss-bar {
+      height: 12px;
+      border: 2px solid rgba(0, 0, 0, 0.82);
+      background: #15090b;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .boss-fill {
+      display: block;
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #67c7ff, #fff1d6);
+      box-shadow: 0 0 18px rgba(103, 199, 255, 0.56);
+    }
+
+    .room-title {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 154px;
+      transform: translateX(-50%);
+      color: #fff6df;
+      font-size: 22px;
+      font-weight: 900;
+      text-shadow: 0 3px 0 #080608, 0 0 26px rgba(255, 241, 214, 0.32);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .room-title.visible {
+      animation: roomTitle 1.9s ease forwards;
+    }
+
+    @keyframes roomTitle {
+      0% { opacity: 0; transform: translate(-50%, 10px); }
+      18% { opacity: 1; transform: translate(-50%, 0); }
+      76% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -12px); }
     }
 
     .modal {
@@ -1145,7 +1239,7 @@
 </head>
 <body>
   <main class="game hub-open">
-    <canvas id="gameCanvas" width="1280" height="720" aria-label="Ember Depths side-scroller"></canvas>
+    <canvas id="gameCanvas" width="1280" height="720" aria-label="Frozen Caverns side-scroller"></canvas>
 
     <section class="hud" id="hud">
       <div class="hud-box stats">
@@ -1193,16 +1287,16 @@
           <h2 class="selector-title">Select Dungeon</h2>
           <div class="dungeon-list">
             <button class="dungeon-card forest locked" type="button" disabled>Forest<br>Ruins</button>
-            <button class="dungeon-card frozen locked" type="button" disabled>Frozen<br>Caverns</button>
+            <button class="dungeon-card frozen active" id="selectFrozen" type="button">Frozen<br>Caverns</button>
             <button class="dungeon-card shadow locked" type="button" disabled>Shadow<br>Depths</button>
-            <button class="dungeon-card ember active" type="button">Ember<br>Depths</button>
+            <button class="dungeon-card ember" id="selectEmber" type="button">Ember<br>Depths</button>
           </div>
           <div class="dungeon-caption">Each dungeon holds unique challenges</div>
           <div>
-            <div class="row"><span>Dungeon</span><strong>Ember Depths</strong></div>
+            <div class="row"><span>Dungeon</span><strong id="dungeonNameText">Frozen Caverns</strong></div>
             <div class="row"><span>Rooms</span><strong>7 connected rooms</strong></div>
-            <div class="row"><span>Boss</span><strong>The Molten King</strong></div>
-            <div class="row"><span>Boss Weapon Cost</span><strong>100 Lava Boss Coins</strong></div>
+            <div class="row"><span>Boss</span><strong id="dungeonBossText">The Frostbinder</strong></div>
+            <div class="row"><span>Boss Weapon Cost</span><strong id="dungeonCostText">100 Frost Boss Coins</strong></div>
           </div>
 
           <div class="difficulty">
@@ -1215,13 +1309,18 @@
           </div>
 
           <div class="actions">
-            <button id="buyBossWeapon">Unlock Molten Greatblade</button>
+            <button id="buyBossWeapon">Unlock Frost Greatblade</button>
           </div>
         </aside>
       </div>
     </section>
 
     <div class="message" id="message">Choose your weapon on the left, choose your dungeon on the right, then enter.</div>
+    <div class="boss-frame" id="bossFrame">
+      <div class="boss-name"><span id="bossName">Boss</span><span id="bossPhase">Phase I</span></div>
+      <div class="boss-bar"><span class="boss-fill" id="bossFill"></span></div>
+    </div>
+    <div class="room-title" id="roomTitle"></div>
 
     <nav class="mobile-controls" aria-label="Touch controls">
       <div class="mobile-pad">
@@ -1262,13 +1361,45 @@
     const modal = document.getElementById("modal");
     const staffRoom = document.getElementById("staffRoom");
     const messageEl = document.getElementById("message");
-    const saveKey = "emberDepthsSideScrollerSave";
+    const bossFrame = document.getElementById("bossFrame");
+    const bossFill = document.getElementById("bossFill");
+    const bossName = document.getElementById("bossName");
+    const bossPhase = document.getElementById("bossPhase");
+    const roomTitle = document.getElementById("roomTitle");
+    const saveKey = "frozenCavernsSideScrollerSave";
 
     const world = {
       roomW: 1280,
       roomH: 720,
       floor: 620,
       gravity: 0.75
+    };
+
+    const dungeons = {
+      frozen: {
+        name: "Frozen Caverns",
+        arena: "Frostbinder's Sanctum",
+        boss: "The Frostbinder",
+        coin: "Frost Boss Coins",
+        weaponName: "Ice Staff",
+        weaponType: "froststaff",
+        bossType: "frostbinder",
+        eliteType: "glacier",
+        pool: ["frostling", "crystalSlime", "iceKnight", "wraith", "snowburster"],
+        hazards: ["ice", "spike"]
+      },
+      ember: {
+        name: "Ember Depths",
+        arena: "Molten King's Arena",
+        boss: "The Molten King",
+        coin: "Lava Boss Coins",
+        weaponName: "Molten Greatblade",
+        weaponType: "greatblade",
+        bossType: "king",
+        eliteType: "brute",
+        pool: ["imp", "slime", "knight", "bat", "exploder"],
+        hazards: ["lava", "jet"]
+      }
     };
 
     const difficulties = {
@@ -1282,7 +1413,7 @@
       Rare: "#67c7ff",
       Epic: "#c779ff",
       Legendary: "#ffcf5f",
-      Boss: "#ff4a24"
+      Boss: "#67c7ff"
     };
 
     const rarityPower = {
@@ -1304,21 +1435,23 @@
       crossbow: { label: "Crossbow", melee: 13, range: 52, speed: 0.72, ranged: true, color: "#d8f5a2" },
       hammer: { label: "War Hammer", melee: 34, range: 66, speed: 0.82, ranged: false, color: "#d8d1c4" },
       wand: { label: "Frost Wand", melee: 10, range: 54, speed: 0.38, ranged: true, color: "#67c7ff" },
-      greatblade: { label: "Greatblade", melee: 40, range: 76, speed: 0.74, ranged: true, color: "#ff4a24", boss: true }
+      greatblade: { label: "Greatblade", melee: 40, range: 76, speed: 0.74, ranged: true, color: "#ff4a24", boss: true },
+      froststaff: { label: "Ice Staff", melee: 31, range: 58, speed: 0.58, ranged: true, color: "#9ee5ff", boss: true, freeze: true }
     };
 
     const weaponNames = {
-      sword: ["Ashen Sword", "Iron Emberblade", "Cracked Knight Saber"],
+      sword: ["Frostbite Sword", "Glacier Saber", "Cracked Knight Saber"],
       bow: ["Charwood Bow", "Sparkstring Bow", "Cinder Longbow"],
-      shield: ["Basalt Shield", "Furnace Bulwark", "Emberguard Aegis"],
-      staff: ["Coal Staff", "Lava Glass Staff", "Pyrecaller Staff"],
+      shield: ["Glacier Shield", "Icewall Bulwark", "Rimeguard Aegis"],
+      staff: ["Snowcap Staff", "Ice Glass Staff", "Rimecaller Staff"],
       axe: ["Cinder Axe", "Brimstone Cleaver", "Rift Hatchet"],
-      dagger: ["Glassfang Daggers", "Quick Ember Knives", "Blueflame Shivs"],
-      spear: ["Ash Pike", "Lava Glass Spear", "Knightfall Lance"],
+      dagger: ["Glassfang Daggers", "Quick Frost Knives", "Blueice Shivs"],
+      spear: ["Frost Pike", "Ice Glass Spear", "Knightfall Lance"],
       crossbow: ["Boltspitter", "Cinderlock Crossbow", "Spark Rail"],
       hammer: ["Basalt Maul", "Forgefall Hammer", "Anvil Breaker"],
       wand: ["Frostbite Wand", "Crystal Hex Wand", "Cold Star Scepter"],
-      greatblade: ["Molten Greatblade"]
+      greatblade: ["Molten Greatblade"],
+      froststaff: ["Ice Staff"]
     };
 
     const standardWeaponTypes = ["sword", "bow", "shield", "staff", "axe", "dagger", "spear", "crossbow", "hammer", "wand"];
@@ -1352,7 +1485,8 @@
         crossbow: { col: 7, row: 1, size: 40, angle: -0.08, ox: -14, oy: -22 },
         hammer: { col: 5, row: 2, size: 42, angle: -0.56, ox: -20, oy: -31 },
         wand: { col: 1, row: 2, size: 38, angle: -0.38, ox: -14, oy: -28 },
-        greatblade: { col: 8, row: 0, size: 44, angle: -0.74, ox: -21, oy: -34 }
+        greatblade: { col: 8, row: 0, size: 44, angle: -0.74, ox: -21, oy: -34 },
+        froststaff: { col: 1, row: 2, size: 44, angle: -0.48, ox: -16, oy: -32 }
       }
     };
 
@@ -1378,6 +1512,15 @@
     let secretCode = "";
     let menuScene = "hub";
     let menuFrame = null;
+    let selectedDungeon = save.staffRoomAccess ? "frozen" : "ember";
+    let audio = {
+      ctx: null,
+      master: null,
+      musicGain: null,
+      musicTimer: null,
+      step: 0,
+      dungeonKey: ""
+    };
 
     function loadSave() {
       const starter = makeWeapon("sword", "Common");
@@ -1386,13 +1529,18 @@
         clears: 0,
         selectedWeaponId: starter.id,
         weapons: [starter],
-        bossUnlocked: false
+        bossUnlocked: {},
+        staffRoomAccess: false
       };
 
       try {
         const parsed = JSON.parse(localStorage.getItem(saveKey) || "{}");
         if (!parsed.weapons || parsed.weapons.length === 0) return fallback;
         const loaded = { ...fallback, ...parsed };
+        if (typeof loaded.bossUnlocked !== "object" || loaded.bossUnlocked === null) {
+          loaded.bossUnlocked = loaded.bossUnlocked ? { ember: true } : {};
+        }
+        loaded.staffRoomAccess = Boolean(loaded.staffRoomAccess);
         loaded.weapons = loaded.weapons.map((weapon) => {
           if (weapon.type !== "shield") return weapon;
           const upgraded = makeWeapon("shield", weapon.rarity || "Common");
@@ -1407,6 +1555,10 @@
     function saveGame() {
       localStorage.setItem(saveKey, JSON.stringify(save));
       syncUi();
+    }
+
+    function canEnterDungeon(dungeonKey) {
+      return dungeonKey !== "frozen" || Boolean(save.staffRoomAccess);
     }
 
     function rand(min, max) {
@@ -1432,7 +1584,7 @@
         id: uid(),
         type,
         rarity,
-        name: type === "greatblade" ? "Molten Greatblade" : pick(weaponNames[type]),
+        name: weaponTypes[type].boss ? pick(weaponNames[type]) : pick(weaponNames[type]),
         damage: Math.round(base.melee * power),
         projectile: base.ranged ? Math.round((base.melee + 7) * power) : 0,
         speed: base.speed,
@@ -1470,7 +1622,8 @@
     }
 
     function weaponArtMarkup(w) {
-      return `<span class="weapon-art ${w.type}" aria-hidden="true"><i></i><b></b></span>`;
+      const artType = w.type === "froststaff" ? "staff" : w.type;
+      return `<span class="weapon-art ${artType}" aria-hidden="true"><i></i><b></b></span>`;
     }
 
     function weaponMarkup(w, art = false) {
@@ -1501,14 +1654,26 @@
     }
 
     function syncUi() {
+      if (!canEnterDungeon(selectedDungeon)) selectedDungeon = "ember";
       const weapon = selectedWeapon();
+      const dungeon = dungeons[selectedDungeon];
+      const bossOwned = Boolean(save.bossUnlocked[selectedDungeon]);
+      const frozenButton = document.getElementById("selectFrozen");
       document.getElementById("coinText").textContent = save.coins;
       document.getElementById("weaponText").textContent = weapon.name;
       document.getElementById("inventoryCount").textContent = game && game.active ? "Locked for run" : `${save.weapons.length} owned`;
       document.getElementById("hubWeaponCount").textContent = `${save.weapons.length} owned`;
       document.getElementById("hubWeaponText").textContent = weapon.name;
-      document.getElementById("buyBossWeapon").disabled = save.bossUnlocked || save.coins < 100;
-      document.getElementById("buyBossWeapon").textContent = save.bossUnlocked ? "Molten Greatblade Owned" : `Unlock Molten Greatblade (${save.coins}/100)`;
+      document.getElementById("startButton").disabled = false;
+      document.getElementById("buyBossWeapon").disabled = false;
+      document.getElementById("buyBossWeapon").textContent = bossOwned ? `Enter ${dungeon.name}` : `Unlock ${dungeon.weaponName} (${save.coins}/100)`;
+      document.getElementById("dungeonNameText").textContent = dungeon.name;
+      document.getElementById("dungeonBossText").textContent = dungeon.boss;
+      document.getElementById("dungeonCostText").textContent = `100 ${dungeon.coin}`;
+      frozenButton.disabled = !save.staffRoomAccess;
+      frozenButton.classList.toggle("locked", !save.staffRoomAccess);
+      frozenButton.classList.toggle("active", selectedDungeon === "frozen");
+      document.getElementById("selectEmber").classList.toggle("active", selectedDungeon === "ember");
 
       fillWeaponList(document.getElementById("weaponList"));
       fillWeaponList(document.getElementById("hubWeaponList"), true);
@@ -1516,6 +1681,133 @@
 
     function setMessage(text) {
       messageEl.textContent = text;
+    }
+
+    function ensureAudio() {
+      if (audio.ctx) {
+        if (audio.ctx.state === "suspended") audio.ctx.resume();
+        return;
+      }
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      audio.ctx = new AudioContext();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.28;
+      audio.master.connect(audio.ctx.destination);
+      audio.musicGain = audio.ctx.createGain();
+      audio.musicGain.gain.value = 0.18;
+      audio.musicGain.connect(audio.master);
+    }
+
+    function playTone(freq, duration, type = "square", volume = 0.12, slide = 1) {
+      ensureAudio();
+      if (!audio.ctx) return;
+      const now = audio.ctx.currentTime;
+      const osc = audio.ctx.createOscillator();
+      const gain = audio.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audio.master);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    function playNoise(duration, volume, filterFreq) {
+      ensureAudio();
+      if (!audio.ctx) return;
+      const now = audio.ctx.currentTime;
+      const buffer = audio.ctx.createBuffer(1, Math.max(1, Math.floor(audio.ctx.sampleRate * duration)), audio.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+      const source = audio.ctx.createBufferSource();
+      const filter = audio.ctx.createBiquadFilter();
+      const gain = audio.ctx.createGain();
+      source.buffer = buffer;
+      filter.type = "bandpass";
+      filter.frequency.value = filterFreq;
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(audio.master);
+      source.start(now);
+    }
+
+    function playSfx(name) {
+      const frozen = game ? game.dungeonKey === "frozen" : selectedDungeon === "frozen";
+      if (name === "attack") playTone(frozen ? 660 : 360, 0.08, "square", 0.08, frozen ? 1.35 : 0.72);
+      if (name === "hit") playTone(frozen ? 420 : 160, 0.11, "sawtooth", 0.1, 0.72);
+      if (name === "playerHit") {
+        playTone(110, 0.18, "sawtooth", 0.13, 0.55);
+        playNoise(0.11, 0.08, 600);
+      }
+      if (name === "bossPhase") {
+        playTone(frozen ? 220 : 130, 0.32, "sawtooth", 0.16, 1.8);
+        playNoise(0.25, 0.08, frozen ? 1800 : 450);
+      }
+      if (name === "shield") playTone(frozen ? 880 : 220, 0.22, "triangle", 0.11, frozen ? 0.78 : 1.5);
+      if (name === "explode") {
+        playTone(90, 0.28, "sawtooth", 0.18, 0.45);
+        playNoise(0.22, 0.14, 260);
+      }
+      if (name === "win") [392, 523, 659, 784].forEach((n, i) => setTimeout(() => playTone(n, 0.18, "triangle", 0.09, 1.02), i * 90));
+      if (name === "room") playTone(frozen ? 523 : 196, 0.16, "triangle", 0.06, 1.18);
+    }
+
+    function startMusic(dungeonKey) {
+      ensureAudio();
+      if (!audio.ctx || audio.dungeonKey === dungeonKey) return;
+      if (audio.musicTimer) clearInterval(audio.musicTimer);
+      audio.dungeonKey = dungeonKey;
+      audio.step = 0;
+      const frozen = dungeonKey === "frozen";
+      const notes = frozen ? [147, 196, 220, 196, 174, 220, 262, 220] : [110, 147, 165, 147, 123, 165, 196, 165];
+      audio.musicTimer = setInterval(() => {
+        if (!game || !game.active || !audio.ctx) return;
+        const now = audio.ctx.currentTime;
+        const root = notes[audio.step % notes.length];
+        const bass = audio.ctx.createOscillator();
+        const bassGain = audio.ctx.createGain();
+        bass.type = frozen ? "triangle" : "sawtooth";
+        bass.frequency.value = root;
+        bassGain.gain.setValueAtTime(0.0001, now);
+        bassGain.gain.exponentialRampToValueAtTime(frozen ? 0.045 : 0.055, now + 0.04);
+        bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+        bass.connect(bassGain);
+        bassGain.connect(audio.musicGain);
+        bass.start(now);
+        bass.stop(now + 0.52);
+        if (audio.step % 2 === 0) playTone(root * (frozen ? 3 : 2), 0.08, frozen ? "sine" : "square", 0.026, 1);
+        audio.step += 1;
+      }, 420);
+    }
+
+    function stopMusic() {
+      if (audio.musicTimer) clearInterval(audio.musicTimer);
+      audio.musicTimer = null;
+      audio.dungeonKey = "";
+    }
+
+    function showRoomTitle(room) {
+      const dungeon = dungeons[room.dungeonKey];
+      const labels = {
+        combat: "Combat Chamber",
+        hazard: room.dungeonKey === "frozen" ? "Slippery Crossing" : "Burning Crossing",
+        treasure: "Treasure Vault",
+        mystery: "Mystic Shrine",
+        elite: "Elite Guard",
+        boss: dungeon.arena
+      };
+      roomTitle.textContent = labels[room.type] || dungeon.name;
+      roomTitle.classList.remove("visible");
+      void roomTitle.offsetWidth;
+      roomTitle.classList.add("visible");
+      playSfx("room");
     }
 
     function startMenuRender(scene) {
@@ -1540,20 +1832,32 @@
     }
 
     function startRun() {
+      const dungeonKey = selectedDungeon;
+      if (!canEnterDungeon(dungeonKey)) {
+        selectedDungeon = "ember";
+        syncUi();
+        setMessage("Frozen Caverns is playtester-only. Enter the staff room with code 1444 to unlock it.");
+        return;
+      }
       const root = document.querySelector(".game");
       if (!document.fullscreenElement && root.requestFullscreen) {
         root.requestFullscreen().catch(() => {});
       }
       const diffKey = document.getElementById("difficultySelect").value;
       const diff = difficulties[diffKey];
-      const rooms = buildRooms(diffKey);
+      const rooms = buildRooms(diffKey, dungeonKey);
+      ensureAudio();
+      startMusic(dungeonKey);
       game = {
         active: true,
+        dungeonKey,
         diffKey,
         difficulty: diff,
         roomIndex: 0,
         rooms,
         cameraX: 0,
+        shake: 0,
+        flash: 0,
         projectiles: [],
         particles: [],
         roomLocked: false,
@@ -1587,32 +1891,39 @@
       modal.classList.add("hidden");
       staffRoom.classList.add("hidden");
       document.getElementById("difficultyText").textContent = diff.label;
-      setMessage("The dungeon is connected. Walk to the glowing doorway to move deeper.");
+      setMessage(`${dungeons[dungeonKey].name} is connected. Walk to the glowing doorway to move deeper.`);
+      playSfx("room");
       syncUi();
       enterRoom(0);
       last = performance.now();
       requestAnimationFrame(loop);
     }
 
-    function buildRooms(diffKey) {
+    function buildRooms(diffKey, dungeonKey) {
       const types = ["combat"];
-      for (let i = 1; i < 6; i += 1) {
-        const roll = Math.random();
-        if (roll < 0.42) types.push("combat");
-        else if (roll < 0.66) types.push("hazard");
-        else if (roll < 0.8) types.push("treasure");
-        else if (roll < 0.92) types.push("mystery");
-        else types.push("elite");
+      const specialSlots = [];
+      const specialCount = Math.random() < 0.55 ? 1 : 2;
+      while (specialSlots.length < specialCount) {
+        const slot = Math.floor(rand(1, 6));
+        if (!specialSlots.includes(slot)) specialSlots.push(slot);
       }
-      if (!types.some((type) => type === "treasure" || type === "mystery")) {
-        types[3] = Math.random() > 0.45 ? "treasure" : "mystery";
+      for (let i = 1; i < 6; i += 1) {
+        if (specialSlots.includes(i)) {
+          types.push(pick(["treasure", "mystery", "elite"]));
+          continue;
+        }
+        const roll = Math.random();
+        if (roll < 0.64) types.push("combat");
+        else types.push("hazard");
       }
       types.push("boss");
-      return types.map((type, index) => makeRoom(type, index, diffKey));
+      return types.map((type, index) => makeRoom(type, index, diffKey, dungeonKey));
     }
 
-    function makeRoom(type, index, diffKey) {
+    function makeRoom(type, index, diffKey, dungeonKey) {
+      const dungeon = dungeons[dungeonKey];
       const room = {
+        dungeonKey,
         type,
         index,
         discovered: index === 0,
@@ -1631,19 +1942,19 @@
 
       if (type === "combat") addEnemies(room, Math.min(index + 1, 4), diffKey);
       if (type === "hazard") {
-        room.hazards.push({ type: "lava", x: 410, y: world.floor - 18, w: 250, h: 22, phase: 0 });
-        room.hazards.push({ type: "jet", x: 760, y: world.floor - 120, w: 34, h: 120, phase: 1.1 });
+        room.hazards.push({ type: dungeon.hazards[0], x: 410, y: world.floor - 18, w: 250, h: 22, phase: 0 });
+        room.hazards.push({ type: dungeon.hazards[1], x: 760, y: world.floor - 120, w: 34, h: 120, phase: 1.1 });
         addEnemies(room, Math.min(Math.max(1, index), 3), diffKey);
       }
       if (type === "treasure") room.chest = { x: 620, y: world.floor - 46, w: 56, h: 46, opened: false, challenge: false };
       if (type === "mystery") room.shrine = { x: 640, y: world.floor - 74, w: 44, h: 74, used: false, kind: pick(["heal", "power", "gamble"]) };
-      if (type === "elite") room.enemies.push(makeEnemy("brute", 650, world.floor - 112, diffKey, index));
-      if (type === "boss") room.enemies.push(makeEnemy("king", 690, world.floor - 158, diffKey, index));
+      if (type === "elite") room.enemies.push(makeEnemy(dungeon.eliteType, 650, world.floor - 112, diffKey, index));
+      if (type === "boss") room.enemies.push(makeEnemy(dungeon.bossType, 690, world.floor - 158, diffKey, index));
       return room;
     }
 
     function addEnemies(room, count, diffKey) {
-      const pool = ["imp", "slime", "knight", "bat", "exploder"];
+      const pool = dungeons[room.dungeonKey].pool;
       for (let i = 0; i < count; i += 1) {
         room.enemies.push(makeEnemy(pick(pool), rand(420, 1120), world.floor - 82, diffKey, room.index));
       }
@@ -1652,6 +1963,14 @@
     function makeEnemy(type, x, y, diffKey, roomIndex) {
       const diff = difficulties[diffKey];
       const book = {
+        frostling: { name: "Shard Skater", hp: 26, w: 44, h: 62, speed: 1.35, color: "#80dfff", role: "ranged", damage: 7 },
+        crystalSlime: { name: "Crystal Ooze", hp: 44, w: 70, h: 44, speed: 0.68, color: "#9ee5ff", role: "tank", damage: 8 },
+        iceKnight: { name: "Rime Sentinel", hp: 58, w: 58, h: 86, speed: 0.78, color: "#5b9fe8", role: "guard", damage: 10 },
+        wraith: { name: "Snow Wraith", hp: 22, w: 54, h: 38, speed: 1.9, color: "#cdefff", role: "flying", damage: 8 },
+        snowburster: { name: "Snowburst Husk", hp: 22, w: 50, h: 64, speed: 1.35, color: "#d8f5ff", role: "explode", damage: 15 },
+        glacier: { name: "Glacier Breaker", hp: 155, w: 92, h: 118, speed: 0.54, color: "#347fc2", role: "elite", damage: 16 },
+        frostCrystal: { name: "Binding Crystal", hp: 48, w: 46, h: 72, speed: 0, color: "#bff6ff", role: "anchor", damage: 9 },
+        frostbinder: { name: "The Frostbinder", hp: 560, w: 126, h: 174, speed: 0.48, color: "#67c7ff", role: "boss", damage: 18 },
         imp: { name: "Fire Imp", hp: 24, w: 44, h: 62, speed: 1.25, color: "#ff8b39", role: "ranged", damage: 7 },
         slime: { name: "Lava Slime", hp: 42, w: 70, h: 44, speed: 0.62, color: "#d86a25", role: "tank", damage: 8 },
         knight: { name: "Flame Knight", hp: 56, w: 58, h: 86, speed: 0.72, color: "#c5362f", role: "guard", damage: 10 },
@@ -1665,7 +1984,7 @@
         ...book,
         type,
         x,
-        y: type === "bat" ? y - 56 : world.floor - book.h,
+        y: type === "wraith" || type === "bat" ? y - 56 : world.floor - book.h,
         vx: 0,
         vy: 0,
         hp: Math.round(book.hp * diff.enemy * (1 + roomIndex * 0.08)),
@@ -1676,7 +1995,9 @@
         attackIndex: 0,
         dashTime: 0,
         phaseSeen: 1,
-        split: type === "slime",
+        stageTwoStarted: false,
+        shielded: false,
+        split: type === "crystalSlime" || type === "slime",
         dead: false
       };
     }
@@ -1691,10 +2012,12 @@
       game.particles = [];
       game.floaters = [];
       game.roomLocked = room.enemies.length > 0 && !room.cleared;
+      showRoomTitle(room);
       if (!game.roomLocked && !room.cleared && (room.type === "treasure" || room.type === "mystery")) {
         setMessage("Optional room. Press E for the reward event, or walk right to keep going.");
       }
-      document.getElementById("locationName").textContent = room.type === "boss" ? "Molten King's Arena" : "Ember Depths";
+      const dungeon = dungeons[room.dungeonKey];
+      document.getElementById("locationName").textContent = room.type === "boss" ? dungeon.arena : dungeon.name;
       document.getElementById("roomInfo").textContent = `Room ${index + 1}/7 · ${room.type.toUpperCase()}`;
     }
 
@@ -1719,6 +2042,8 @@
       updateHazards(dt);
       updateParticles(dt);
       updateFloaters(dt);
+      game.shake = Math.max(0, (game.shake || 0) - dt);
+      game.flash = Math.max(0, (game.flash || 0) - dt);
       resolveRoom();
       updateHud();
     }
@@ -1737,7 +2062,8 @@
         p.facing = 1;
       }
 
-      p.vx *= p.grounded ? 0.78 : 0.92;
+      const icyRoom = room.dungeonKey === "frozen" && (room.type === "hazard" || room.type === "boss");
+      p.vx *= p.grounded ? (icyRoom ? 0.9 : 0.78) : 0.92;
       p.vx = clamp(p.vx, -maxSpeed, maxSpeed);
       p.vy += world.gravity;
       p.x += p.vx;
@@ -1808,6 +2134,11 @@
         e.facing = dx >= 0 ? 1 : -1;
         e.cd -= dt;
         e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt);
+        e.frozen = Math.max(0, (e.frozen || 0) - dt);
+        if (e.frozen > 0 && e.role !== "boss") {
+          if (Math.random() < 0.25) burst(e.x + e.w / 2, e.y + e.h / 2, "#bff6ff", 1);
+          continue;
+        }
 
         if (e.role === "flying") {
           e.x += Math.sign(dx) * e.speed * 2.2;
@@ -1816,11 +2147,17 @@
         } else if (e.role === "ranged") {
           if (distance > 260) e.x += Math.sign(dx) * e.speed;
           if (e.cd <= 0) {
-            spawnProjectile(e.x + e.w / 2, e.y + 18, e.facing * 5.2, -0.4, e.damage, "enemy", "#ff8b39");
+            spawnProjectile(e.x + e.w / 2, e.y + 18, e.facing * 5.2, -0.4, e.damage, "enemy", e.type === "imp" ? "#ff8b39" : "#9ee5ff");
             e.cd = 1.5;
           }
         } else if (e.role === "boss") {
-          updateBoss(e, dt, distance);
+          if (e.type === "king") updateEmberBoss(e, dt, distance);
+          else updateBoss(e, dt, distance);
+        } else if (e.role === "anchor") {
+          if (e.cd <= 0) {
+            spawnProjectile(e.x + e.w / 2, e.y + 18, Math.sign(dx || 1) * 4.4, -1.2, e.damage, "enemy", "#bff6ff");
+            e.cd = 1.4;
+          }
         } else {
           e.x += Math.sign(dx) * e.speed;
           if (overlap(p, e)) damagePlayer(e.damage);
@@ -1829,7 +2166,7 @@
             else {
               spawnShockwave(e.x + e.w / 2, e.y + e.h, e.damage);
               e.cd = 2.2;
-              setMessage("Inferno Brute slams the cavern floor.");
+              setMessage(e.type === "brute" ? "Inferno Brute slams the cavern floor." : "The Glacier Breaker sends a crack racing across the ice.");
             }
           }
         }
@@ -1841,14 +2178,111 @@
     function updateBoss(e, dt, distance) {
       const p = game.player;
       const hpRatio = e.hp / e.maxHp;
+      const phase = hpRatio <= 0.5 ? 2 : 1;
+      const dx = p.x + p.w / 2 - (e.x + e.w / 2);
+
+      if (phase > e.phaseSeen) {
+        e.phaseSeen = phase;
+        startFrostBossStageTwo(e);
+      }
+
+      if (e.shielded) {
+        e.x += Math.sin(performance.now() / 180) * 0.65;
+        e.cd -= dt;
+        e.shieldTimer = Math.max(0, (e.shieldTimer || 0) - dt);
+        const anchors = currentRoom().enemies.filter((enemy) => enemy.role === "anchor");
+        if (anchors.length > 0 && e.shieldTimer > 0) {
+          if (e.cd <= 0) {
+            spawnIceRain(2);
+            e.cd = 1.45;
+          }
+          return;
+        }
+        if (anchors.length > 0) {
+          anchors.forEach((anchor) => {
+            anchor.dead = true;
+            burst(anchor.x + anchor.w / 2, anchor.y + anchor.h / 2, "#bff6ff", 12);
+          });
+          setMessage("The Frostbinder's shield fades after five seconds.");
+        }
+        e.shielded = false;
+        e.cd = 0.35;
+        burst(e.x + e.w / 2, e.y + 58, "#fff1d6", 34);
+        setMessage("The binding crystals are gone. The Frostbinder can be hurt again.");
+      }
+
+      if (e.dashTime > 0) {
+        e.dashTime -= dt;
+        e.x += e.facing * (phase === 2 ? 11.2 : 8.2);
+        e.x = clamp(e.x, 92, world.roomW - e.w - 92);
+        if (overlap(p, e)) damagePlayer(e.damage + 10);
+        if (Math.random() < 0.45) burst(e.x + e.w / 2, e.y + e.h - 18, "#9ee5ff", 2);
+        return;
+      }
+
+      if (distance > 230) e.x += Math.sign(dx) * e.speed * (phase === 2 ? 1.75 : 1.15);
+      else if (distance < 120) e.x -= Math.sign(dx) * e.speed * 0.8;
+      e.x = clamp(e.x, 92, world.roomW - e.w - 92);
+      if (overlap(p, e)) damagePlayer(e.damage);
+
+      if (e.cd > 0) return;
+      const pattern = e.attackIndex % (phase === 1 ? 3 : 5);
+      e.attackIndex += 1;
+
+      if (pattern === 0) {
+        spawnCrownVolley(e, phase);
+        e.cd = phase === 2 ? 1.0 : 1.35;
+      } else if (pattern === 1) {
+        spawnIceRain(phase === 1 ? 3 : 5);
+        e.cd = phase === 2 ? 1.45 : 2.0;
+      } else if (pattern === 2) {
+        spawnShockwave(e.x + e.w / 2, e.y + e.h, e.damage + 5 + phase * 2);
+        e.cd = phase === 2 ? 1.2 : 1.75;
+        setMessage("The Frostbinder cracks the floor into sliding ice.");
+      } else if (pattern === 3) {
+        const room = currentRoom();
+        if (room.enemies.filter((enemy) => enemy.role !== "boss").length < 3) {
+          room.enemies.push(makeEnemy(pick(["frostling", "wraith"]), rand(320, 980), world.floor - 68, game.diffKey, 4));
+        }
+        spawnIceRain(2);
+        e.cd = 2.1;
+        setMessage("The Frostbinder pulls winter spirits out of the walls.");
+      } else {
+        e.dashTime = 0.46;
+        e.cd = 1.35;
+        burst(e.x + e.w / 2, e.y + e.h - 12, "#bff6ff", 18);
+        setMessage("The Frostbinder skates in for a crushing charge.");
+      }
+    }
+
+    function updateEmberBoss(e, dt, distance) {
+      const p = game.player;
+      const hpRatio = e.hp / e.maxHp;
       const phase = hpRatio < 0.2 ? 3 : hpRatio < 0.5 ? 2 : 1;
       const dx = p.x + p.w / 2 - (e.x + e.w / 2);
 
       if (phase > e.phaseSeen) {
         e.phaseSeen = phase;
         e.cd = 0.45;
+        e.shielded = true;
+        e.shieldTimer = 5;
         burst(e.x + e.w / 2, e.y + 48, "#ffbd5f", 28);
-        setMessage(phase === 2 ? "The Molten King cracks his crown. Lava answers." : "The Molten King ignites. The throne room is burning.");
+        playSfx("bossPhase");
+        playSfx("shield");
+        setMessage(phase === 2 ? "The Molten King raises a magma shield for five seconds." : "The Molten King overheats behind a five second shield.");
+      }
+
+      if (e.shielded) {
+        e.shieldTimer = Math.max(0, (e.shieldTimer || 0) - dt);
+        if (Math.random() < 0.5) burst(e.x + e.w / 2 + rand(-46, 46), e.y + rand(30, 130), "#ffbd5f", 1);
+        if (e.shieldTimer > 0) {
+          e.cd = Math.max(e.cd, 0.25);
+          return;
+        }
+        e.shielded = false;
+        e.cd = 0.32;
+        burst(e.x + e.w / 2, e.y + 74, "#ff5424", 30);
+        setMessage("The magma shield breaks. Attack now.");
       }
 
       if (e.dashTime > 0) {
@@ -1870,38 +2304,83 @@
       e.attackIndex += 1;
 
       if (pattern === 0) {
-        spawnCrownVolley(e, phase);
-        e.cd = phase === 3 ? 1.05 : 1.35;
+        spawnFlameWheel(e, phase);
+        e.cd = phase === 3 ? 1.0 : 1.35;
       } else if (pattern === 1) {
-        spawnLavaPillars(phase === 1 ? 3 : phase === 2 ? 4 : 6);
-        e.cd = phase === 3 ? 1.55 : 2.05;
+        spawnCinderMeteors(phase === 1 ? 3 : phase === 2 ? 4 : 6);
+        e.cd = phase === 3 ? 1.45 : 1.9;
       } else if (pattern === 2) {
-        spawnShockwave(e.x + e.w / 2, e.y + e.h, e.damage + 5 + phase * 2);
-        e.cd = phase === 3 ? 1.25 : 1.75;
-        setMessage("The Molten King shatters the floor with his greatblade.");
+        spawnForgeVentLine(e, phase);
+        e.cd = phase === 3 ? 1.25 : 1.7;
       } else if (pattern === 3) {
         const room = currentRoom();
         if (room.enemies.filter((enemy) => enemy.role !== "boss").length < 3) {
           room.enemies.push(makeEnemy(pick(["imp", "bat"]), rand(320, 980), world.floor - 68, game.diffKey, 4));
         }
-        spawnLavaPillars(2);
-        e.cd = 2.1;
-        setMessage("The crown calls lesser flames into the arena.");
+        spawnFlameWheel(e, 1);
+        e.cd = 1.9;
+        setMessage("The Molten King throws living embers into the arena.");
       } else {
-        e.dashTime = 0.46;
-        e.cd = 1.35;
-        burst(e.x + e.w / 2, e.y + e.h - 12, "#ffbd5f", 18);
-        setMessage("The Molten King charges.");
+        e.dashTime = 0.34;
+        spawnLavaPillars(2);
+        e.cd = 1.25;
+        burst(e.x + e.w / 2, e.y + e.h - 12, "#ffbd5f", 22);
+        setMessage("The Molten King flash-forges across the arena.");
       }
     }
 
-    function spawnCrownVolley(e, phase) {
-      const count = phase === 3 ? 5 : phase === 2 ? 4 : 3;
+    function spawnFlameWheel(e, phase) {
+      const count = phase === 3 ? 8 : phase === 2 ? 6 : 5;
       for (let i = 0; i < count; i += 1) {
-        const spread = (i - (count - 1) / 2) * 0.62;
-        spawnProjectile(e.x + e.w / 2, e.y + 34, e.facing * (6.2 + phase * 0.4), -1.8 + spread, e.damage + phase, "enemy", i % 2 ? "#ffbd5f" : "#ff5424");
+        const angle = (Math.PI * 2 * i) / count + performance.now() / 900;
+        spawnProjectile(e.x + e.w / 2, e.y + 62, Math.cos(angle) * (4.2 + phase), Math.sin(angle) * (4.2 + phase), e.damage + phase, "enemy", i % 2 ? "#ffbd5f" : "#ff5424");
       }
-      setMessage("The Molten King fires his crown flames.");
+      setMessage("The Molten King spins a wheel of flame.");
+    }
+
+    function spawnCinderMeteors(count) {
+      const p = game.player;
+      const targets = [p.x + p.w / 2];
+      while (targets.length < count) targets.push(rand(120, world.roomW - 120));
+      targets.forEach((x, i) => {
+        game.projectiles.push({
+          x: clamp(x - 20, 60, world.roomW - 80),
+          y: 90 - i * 18,
+          w: 40,
+          h: 40,
+          vx: rand(-1.2, 1.2),
+          vy: 6.4 + i * 0.18,
+          damage: 14 + count,
+          owner: "enemy",
+          color: i % 2 ? "#ffbd5f" : "#ff5424",
+          life: 1.55,
+          delay: 0.32,
+          kind: "meteor"
+        });
+      });
+      setMessage("Cinder meteors mark the floor.");
+    }
+
+    function spawnForgeVentLine(e, phase) {
+      const dir = e.facing || 1;
+      const start = e.x + e.w / 2 + dir * 80;
+      for (let i = 0; i < (phase === 3 ? 5 : 4); i += 1) {
+        game.projectiles.push({
+          x: clamp(start + dir * i * 92 - 24, 80, world.roomW - 128),
+          y: world.floor - 86,
+          w: 48,
+          h: 86,
+          vx: 0,
+          vy: 0,
+          damage: e.damage + 4 + phase,
+          owner: "enemy",
+          color: "#ff5424",
+          life: 0.95,
+          delay: 0.42 + i * 0.08,
+          kind: "forgeVent"
+        });
+      }
+      setMessage("Forge vents ignite in a line.");
     }
 
     function spawnLavaPillars(count) {
@@ -1927,6 +2406,52 @@
       setMessage("Molten pillars are about to erupt.");
     }
 
+    function startFrostBossStageTwo(e) {
+      if (e.stageTwoStarted) return;
+      e.stageTwoStarted = true;
+      e.shielded = true;
+      e.shieldTimer = 5;
+      e.phaseSeen = 2;
+      e.hp = Math.max(e.hp, Math.ceil(e.maxHp * 0.5));
+      e.cd = 0.65;
+      const room = currentRoom();
+      [250, 640, 1030].forEach((x) => room.enemies.push(makeEnemy("frostCrystal", x, world.floor - 72, game.diffKey, 5)));
+      burst(e.x + e.w / 2, e.y + 48, "#bff6ff", 42);
+      setMessage("Stage 2: the Frostbinder seals himself. Break the three binding crystals.");
+    }
+
+    function spawnCrownVolley(e, phase) {
+      const count = phase === 2 ? 5 : 3;
+      for (let i = 0; i < count; i += 1) {
+        const spread = (i - (count - 1) / 2) * 0.62;
+        spawnProjectile(e.x + e.w / 2, e.y + 34, e.facing * (6.2 + phase * 0.4), -1.8 + spread, e.damage + phase, "enemy", i % 2 ? "#bff6ff" : "#67c7ff");
+      }
+      setMessage("The Frostbinder throws a fan of ice knives.");
+    }
+
+    function spawnIceRain(count) {
+      const p = game.player;
+      const targets = [p.x + p.w / 2];
+      while (targets.length < count) targets.push(rand(155, world.roomW - 155));
+      targets.slice(0, count).forEach((x, i) => {
+        game.projectiles.push({
+          x: clamp(x - 27, 80, world.roomW - 134),
+          y: 104,
+          w: 54,
+          h: 170,
+          vx: 0,
+          vy: 8.4,
+          damage: 15 + Math.round(count * 0.8),
+          owner: "enemy",
+          color: i === 0 ? "#fff1d6" : "#67c7ff",
+          life: 1.25,
+          delay: 0.58,
+          kind: "icicle"
+        });
+      });
+      setMessage("Icicles are about to drop from the ceiling.");
+    }
+
     function updateProjectiles(dt) {
       const room = currentRoom();
       for (const b of game.projectiles) {
@@ -1939,12 +2464,12 @@
         b.life -= dt;
         if (b.owner === "enemy" && (b.delay || 0) <= 0 && b.damage > 0 && overlap(game.player, b)) {
           damagePlayer(b.damage);
-          if (b.kind !== "lavaPillar") b.life = 0;
+          if (b.kind !== "icicle" && b.kind !== "lavaPillar") b.life = 0;
         }
         if (b.owner === "player") {
           for (const e of room.enemies) {
             if (!e.dead && overlap(e, b)) {
-              damageEnemy(e, b.damage);
+              damageEnemy(e, b.damage, b.effect);
               b.life = 0;
               break;
             }
@@ -1958,9 +2483,17 @@
       const room = currentRoom();
       for (const h of room.hazards) {
         h.phase += dt;
-        const active = h.type === "lava" || Math.sin(h.phase * 3) > 0.15;
+        const active = h.type === "ice" || h.type === "lava" || Math.sin(h.phase * 3) > 0.15;
         h.active = active;
-        if (active && overlap(game.player, h)) damagePlayer(h.type === "lava" ? 18 : 14);
+        if (active && overlap(game.player, h)) {
+          if (h.type === "ice") {
+            game.player.vx *= 0.42;
+            game.player.stamina = Math.max(0, game.player.stamina - 8 * dt);
+          } else {
+            damagePlayer(h.type === "lava" ? 18 : 14);
+            game.player.vx *= 0.8;
+          }
+        }
       }
     }
 
@@ -2030,14 +2563,15 @@
       const p = game.player;
       const w = p.weapon;
       if (p.attackCd > 0 || p.stamina < 10) return;
+      playSfx("attack");
       const aim = getPlayerAim();
       p.facing = aim.x >= 0 ? 1 : -1;
       p.stamina -= 10;
       p.attackCd = w.speed;
       addSlashTrail(p.x + p.w / 2 + aim.x * 48, p.y + 36 + aim.y * 40, aim.x >= 0 ? 1 : -1, w.color, w.type);
       if (weaponTypes[w.type].ranged) {
-        const speed = w.type === "staff" || w.type === "wand" ? 6.8 : w.type === "greatblade" ? 7.4 : w.type === "crossbow" ? 9.4 : 8.4;
-        spawnProjectile(p.x + p.w / 2 + aim.x * 20, p.y + 34 + aim.y * 18, aim.x * speed, aim.y * speed, w.projectile || w.damage, "player", w.color);
+        const speed = w.type === "staff" || w.type === "wand" || w.type === "froststaff" ? 6.8 : w.type === "greatblade" ? 7.4 : w.type === "crossbow" ? 9.4 : 8.4;
+        spawnProjectile(p.x + p.w / 2 + aim.x * 20, p.y + 34 + aim.y * 18, aim.x * speed, aim.y * speed, w.projectile || w.damage, "player", w.color, w.type === "froststaff" ? "freeze" : null);
         return;
       }
       if (w.type === "shield") {
@@ -2085,14 +2619,14 @@
       for (const e of currentRoom().enemies) {
         if (enemyInAimArc(e, start, end, width)) {
           if (e.role === "guard" && e.facing !== p.facing) {
-            setMessage("The Flame Knight blocks from the front. Get behind it.");
+            setMessage(e.type === "knight" ? "The Flame Knight blocks from the front. Get behind it." : "The Rime Sentinel blocks from the front. Get behind it.");
             continue;
           }
           damageEnemy(e, damage);
           hit = true;
         }
       }
-      if (hit) burst(end.x, end.y, "#ffbd5f", 8);
+      if (hit) burst(end.x, end.y, "#bff6ff", 8);
     }
 
     function enemyInAimArc(e, start, end, width) {
@@ -2106,18 +2640,40 @@
       return distance < width + Math.max(e.w, e.h) * 0.28;
     }
 
-    function damageEnemy(e, amount) {
+    function damageEnemy(e, amount, effect = null) {
       const hit = Math.round(amount);
+      if (e.role === "boss" && e.shielded) {
+        const fireShield = e.type === "king";
+        const shieldColor = fireShield ? "#ffbd5f" : "#bff6ff";
+        spawnFloater(e.x + e.w / 2, e.y - 18, "SHIELDED", shieldColor, 0.9);
+        burst(e.x + e.w / 2, e.y + 45, fireShield ? "#ff5424" : "#bff6ff", 10);
+        playSfx("shield");
+        setMessage(fireShield ? "The magma shield blocks the hit. It breaks after five seconds." : "The ice barrier blocks the hit. Break the binding crystals or wait five seconds.");
+        return;
+      }
       e.hp -= hit;
       e.hitFlash = 0.16;
+      playSfx("hit");
+      if (effect === "freeze") {
+        e.frozen = Math.max(e.frozen || 0, e.role === "boss" ? 0.65 : 2.2);
+        spawnFloater(e.x + e.w / 2, e.y - 30, "FREEZE", "#bff6ff", 0.85);
+      }
       e.vx += (e.facing > 0 ? -1 : 1) * 1.6;
       burst(e.x + e.w / 2, e.y + e.h / 2, e.color, 7);
       spawnFloater(e.x + e.w / 2, e.y + 4, `-${hit}`, "#ffdf91", 0.78);
+      if (e.type === "frostbinder" && !e.stageTwoStarted && e.hp <= e.maxHp * 0.5) {
+        startFrostBossStageTwo(e);
+        return;
+      }
       if (e.hp <= 0) {
-        spawnFloater(e.x + e.w / 2, e.y - 16, "KO", "#ffbd5f", 0.9);
-        if (e.type === "slime" && e.split) {
-          const left = makeEnemy("slime", e.x - 20, world.floor - 32, game.diffKey, 0);
-          const right = makeEnemy("slime", e.x + 30, world.floor - 32, game.diffKey, 0);
+        game.shake = Math.max(game.shake || 0, e.role === "boss" ? 0.65 : 0.18);
+        game.flash = Math.max(game.flash || 0, e.role === "boss" ? 0.9 : 0.2);
+        if (e.role === "boss") playSfx("win");
+        spawnFloater(e.x + e.w / 2, e.y - 16, "KO", "#bff6ff", 0.9);
+        if ((e.type === "crystalSlime" || e.type === "slime") && e.split) {
+          const splitType = e.type;
+          const left = makeEnemy(splitType, e.x - 20, world.floor - 32, game.diffKey, 0);
+          const right = makeEnemy(splitType, e.x + 30, world.floor - 32, game.diffKey, 0);
           [left, right].forEach((slime) => {
             slime.w = 44;
             slime.h = 30;
@@ -2128,7 +2684,7 @@
           });
           currentRoom().enemies.push(left, right);
         }
-        if (e.type === "exploder") explode(e);
+        if (e.type === "snowburster" || e.type === "exploder") explode(e);
         e.dead = true;
       }
     }
@@ -2141,23 +2697,32 @@
       p.hp -= hit;
       p.inv = 0.55;
       p.hitFlash = 0.18;
-      burst(p.x + p.w / 2, p.y + p.h / 2, "#ff4a24", 9);
-      spawnFloater(p.x + p.w / 2, p.y - 8, block < 1 ? `BLOCK -${hit}` : `-${hit}`, block < 1 ? "#67c7ff" : "#ff6a35", 0.85);
+      game.shake = Math.max(game.shake || 0, block < 1 ? 0.12 : 0.24);
+      game.flash = Math.max(game.flash || 0, block < 1 ? 0.08 : 0.16);
+      playSfx("playerHit");
+      const room = currentRoom();
+      const hitColor = room.dungeonKey === "ember" ? "#ff6a35" : "#9ee5ff";
+      burst(p.x + p.w / 2, p.y + p.h / 2, hitColor, 9);
+      spawnFloater(p.x + p.w / 2, p.y - 8, block < 1 ? `BLOCK -${hit}` : `-${hit}`, block < 1 ? "#67c7ff" : hitColor, 0.85);
     }
 
     function explode(e) {
       e.dead = true;
+      game.shake = Math.max(game.shake || 0, 0.34);
+      game.flash = Math.max(game.flash || 0, 0.18);
+      playSfx("explode");
       spawnShockwave(e.x + e.w / 2, e.y + e.h, e.damage + 6);
-      setMessage("Exploder detonated.");
+      setMessage(e.type === "exploder" ? "Exploder detonated." : "Snowburst Husk detonated in a freezing ring.");
     }
 
-    function spawnProjectile(x, y, vx, vy, damage, owner, color) {
-      game.projectiles.push({ x, y, w: 22, h: 14, vx, vy, damage, owner, color, life: 2.6 });
+    function spawnProjectile(x, y, vx, vy, damage, owner, color, effect = null) {
+      game.projectiles.push({ x, y, w: 22, h: 14, vx, vy, damage, owner, color, effect, life: 2.6 });
     }
 
     function spawnShockwave(x, y, damage) {
-      game.projectiles.push({ x, y: y - 18, w: 70, h: 28, vx: -4.8, vy: 0, damage, owner: "enemy", color: "#ff6d35", life: 1.4 });
-      game.projectiles.push({ x, y: y - 18, w: 70, h: 28, vx: 4.8, vy: 0, damage, owner: "enemy", color: "#ff6d35", life: 1.4 });
+      const color = currentRoom().dungeonKey === "ember" ? "#ff6d35" : "#9ee5ff";
+      game.projectiles.push({ x, y: y - 18, w: 70, h: 28, vx: -4.8, vy: 0, damage, owner: "enemy", color, life: 1.4 });
+      game.projectiles.push({ x, y: y - 18, w: 70, h: 28, vx: 4.8, vy: 0, damage, owner: "enemy", color, life: 1.4 });
     }
 
     function spawnPlayerShockwave(x, y, damage, aim) {
@@ -2181,7 +2746,7 @@
 
     function burst(x, y, color, count) {
       for (let i = 0; i < count; i += 1) {
-        game.particles.push({ x, y, vx: rand(-140, 140), vy: rand(-140, 80), color, life: rand(0.18, 0.42), size: rand(3, 7) });
+        game.particles.push({ x, y, vx: rand(-180, 180), vy: rand(-170, 100), color, life: rand(0.18, 0.48), size: rand(3, 8), glow: true });
       }
     }
 
@@ -2231,8 +2796,8 @@
         }
         room.cleared = true;
         game.roomLocked = false;
-        burst(room.shrine.x + 22, room.shrine.y + 24, room.shrine.kind === "heal" ? "#79d56e" : room.shrine.kind === "power" ? "#ff4a24" : "#c779ff", 28);
-        spawnFloater(room.shrine.x + 22, room.shrine.y - 10, room.shrine.kind === "heal" ? "HEAL" : room.shrine.kind === "power" ? "POWER" : "FATE", room.shrine.kind === "heal" ? "#79d56e" : room.shrine.kind === "power" ? "#ff6a35" : "#c779ff", 1.05);
+        burst(room.shrine.x + 22, room.shrine.y + 24, room.shrine.kind === "heal" ? "#79d56e" : room.shrine.kind === "power" ? "#67c7ff" : "#c779ff", 28);
+        spawnFloater(room.shrine.x + 22, room.shrine.y - 10, room.shrine.kind === "heal" ? "HEAL" : room.shrine.kind === "power" ? "POWER" : "FATE", room.shrine.kind === "heal" ? "#79d56e" : room.shrine.kind === "power" ? "#9ee5ff" : "#c779ff", 1.05);
         return;
       }
 
@@ -2252,16 +2817,20 @@
     }
 
     function winRun() {
+      playSfx("win");
+      stopMusic();
       game.active = false;
       const loot = rollNewWeapon(game.diffKey, game.rewardBoost);
+      const dungeon = dungeons[game.dungeonKey];
       save.weapons.push(loot);
       save.coins += game.difficulty.coins;
       save.clears += 1;
       saveGame();
-      showModal("The Molten King Falls", `Clear reward: ${game.difficulty.coins} Lava Boss Coins. You permanently earned a ${loot.rarity} ${weaponTypes[loot.type].label}.`, loot);
+      showModal(`${dungeon.boss} Falls`, `Clear reward: ${game.difficulty.coins} ${dungeon.coin}. You permanently earned a ${loot.rarity} ${weaponTypes[loot.type].label}.`, loot);
     }
 
     function loseRun() {
+      stopMusic();
       game.active = false;
       showModal("You Were Forced Back", "This run is lost, but your permanent weapons and Boss Coins are safe.", null);
     }
@@ -2279,6 +2848,7 @@
     }
 
     function returnToHub() {
+      stopMusic();
       game = null;
       modal.classList.add("hidden");
       staffRoom.classList.add("hidden");
@@ -2291,23 +2861,26 @@
 
     function enterStaffRoom() {
       game = null;
+      save.staffRoomAccess = true;
+      selectedDungeon = "frozen";
+      saveGame();
       modal.classList.add("hidden");
       hubScreen.classList.add("hidden");
       staffRoom.classList.remove("hidden");
       document.querySelector(".game").classList.add("hub-open");
       startMenuRender("staff");
       syncStaffRoom();
-      setMessage("Secret staff room opened. Pick any weapon, then exit to the start.");
+      setMessage("Secret staff room opened. Ice Dungeon playtest access granted.");
     }
 
     function syncStaffRoom() {
       const grid = document.getElementById("staffWeaponGrid");
       grid.innerHTML = "";
-      [...standardWeaponTypes, "greatblade"].forEach((type) => {
-        const rarity = type === "greatblade" ? "Boss" : "Legendary";
+      [...standardWeaponTypes, dungeons[selectedDungeon].weaponType].forEach((type) => {
+        const rarity = weaponTypes[type].boss ? "Boss" : "Legendary";
         const preview = {
           ...makeWeapon(type, rarity),
-          name: type === "greatblade" ? "Molten Greatblade" : `Staff ${weaponTypes[type].label}`
+          name: weaponTypes[type].boss ? dungeons[selectedDungeon].weaponName : `Staff ${weaponTypes[type].label}`
         };
         const button = document.createElement("button");
         button.className = `staff-weapon weapon-${type}`;
@@ -2316,7 +2889,7 @@
           const weapon = { ...preview, id: uid() };
           save.weapons.push(weapon);
           save.selectedWeaponId = weapon.id;
-          if (type === "greatblade") save.bossUnlocked = true;
+          if (weaponTypes[type].boss) save.bossUnlocked[selectedDungeon] = true;
           saveGame();
           syncStaffRoom();
           setMessage(`${weapon.name} added and equipped.`);
@@ -2332,24 +2905,57 @@
       document.getElementById("weaponText").textContent = p.weapon.name;
       document.getElementById("coinText").textContent = save.coins;
       document.getElementById("rewardText").textContent = game.rewardBoost ? "Rare" : "Normal";
+      const boss = currentRoom().enemies.find((e) => e.role === "boss");
+      bossFrame.classList.toggle("visible", Boolean(boss));
+      if (boss) {
+        bossName.textContent = boss.name;
+        bossFill.style.width = `${clamp((boss.hp / boss.maxHp) * 100, 0, 100)}%`;
+        bossFill.style.background = game.dungeonKey === "frozen" ? "linear-gradient(90deg, #67c7ff, #fff1d6)" : "linear-gradient(90deg, #ff4a24, #ffcf5f)";
+        bossPhase.textContent = boss.type === "frostbinder"
+          ? (boss.shielded ? "Shielded" : boss.hp / boss.maxHp <= 0.5 ? "Phase II" : "Phase I")
+          : (boss.hp / boss.maxHp < 0.2 ? "Overheat" : boss.hp / boss.maxHp < 0.5 ? "Forge Vents" : "Phase I");
+      }
     }
 
     function draw() {
       const room = currentRoom();
+      ctx.save();
+      if (game.shake > 0) {
+        const power = game.shake * 18;
+        ctx.translate(rand(-power, power), rand(-power, power));
+      }
       drawBackground(room);
+      drawRoomLighting(room);
       drawPlatforms(room);
+      drawFloorDetail(room);
+      drawPlatformHighlights(room);
       drawDoorways(room);
       room.hazards.forEach(drawHazard);
       if (room.chest && !room.chest.opened) drawChest(room.chest);
       if (room.shrine && !room.shrine.used) drawShrine(room.shrine);
       drawOptionalPrompt(room);
+      drawActorShadows(room);
       game.projectiles.forEach(drawProjectile);
       room.enemies.forEach(drawEnemy);
       drawPlayer();
       game.particles.forEach(drawParticle);
       game.floaters.forEach(drawFloater);
       drawForegroundAtmosphere(room);
+      drawForegroundDepth(room);
+      drawDungeonWeather(room);
+      drawCinematicForegroundFrame(room);
+      drawCinematicGrade(room);
+      if (game.flash > 0) drawScreenFlash(room, game.flash);
+      ctx.restore();
       drawMinimap();
+    }
+
+    function drawScreenFlash(room, amount) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = room.dungeonKey === "frozen" ? `rgba(191, 246, 255, ${amount * 0.22})` : `rgba(255, 207, 95, ${amount * 0.22})`;
+      ctx.fillRect(0, 0, world.roomW, world.roomH);
+      ctx.restore();
     }
 
     function pixelRect(x, y, w, h, color) {
@@ -2377,6 +2983,250 @@
       vignette.addColorStop(1, `rgba(0, 0, 0, ${0.78 * strength})`);
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, world.roomW, world.roomH);
+    }
+
+    function drawCinematicGrade(room) {
+      const frozen = room.dungeonKey === "frozen";
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const bloom = ctx.createRadialGradient(world.roomW / 2, world.roomH * 0.52, 60, world.roomW / 2, world.roomH * 0.52, 620);
+      bloom.addColorStop(0, frozen ? "rgba(191, 246, 255, 0.12)" : "rgba(255, 189, 95, 0.12)");
+      bloom.addColorStop(0.46, frozen ? "rgba(103, 199, 255, 0.055)" : "rgba(255, 84, 36, 0.055)");
+      bloom.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = bloom;
+      ctx.fillRect(0, 0, world.roomW, world.roomH);
+      ctx.globalCompositeOperation = "overlay";
+      const grade = ctx.createLinearGradient(0, 0, world.roomW, world.roomH);
+      grade.addColorStop(0, frozen ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 214, 150, 0.045)");
+      grade.addColorStop(0.55, "rgba(255, 255, 255, 0)");
+      grade.addColorStop(1, frozen ? "rgba(20, 70, 110, 0.22)" : "rgba(80, 20, 8, 0.22)");
+      ctx.fillStyle = grade;
+      ctx.fillRect(0, 0, world.roomW, world.roomH);
+      ctx.restore();
+    }
+
+    function drawForegroundDepth(room) {
+      const frozen = room.dungeonKey === "frozen";
+      const bossRoom = room.type === "boss";
+      ctx.save();
+
+      ctx.globalCompositeOperation = "multiply";
+      const floorShadow = ctx.createLinearGradient(0, world.floor - 72, 0, world.roomH);
+      floorShadow.addColorStop(0, "rgba(0, 0, 0, 0)");
+      floorShadow.addColorStop(0.72, frozen ? "rgba(5, 22, 42, 0.34)" : "rgba(35, 6, 4, 0.38)");
+      floorShadow.addColorStop(1, "rgba(0, 0, 0, 0.54)");
+      ctx.fillStyle = floorShadow;
+      ctx.fillRect(0, world.floor - 92, world.roomW, 132);
+
+      ctx.globalCompositeOperation = "source-over";
+      const sideFade = ctx.createLinearGradient(0, 0, world.roomW, 0);
+      sideFade.addColorStop(0, frozen ? "rgba(4, 19, 39, 0.5)" : "rgba(25, 4, 3, 0.5)");
+      sideFade.addColorStop(0.18, "rgba(0, 0, 0, 0)");
+      sideFade.addColorStop(0.82, "rgba(0, 0, 0, 0)");
+      sideFade.addColorStop(1, frozen ? "rgba(4, 19, 39, 0.5)" : "rgba(25, 4, 3, 0.5)");
+      ctx.fillStyle = sideFade;
+      ctx.fillRect(0, 0, world.roomW, world.roomH);
+
+      const driftTime = performance.now() / 1000;
+      for (let i = 0; i < 9; i += 1) {
+        const x = 34 + i * 126 + Math.sin(driftTime * 0.25 + i) * 5;
+        const h = 28 + (i % 4) * 18;
+        const base = world.floor + 5;
+        if (frozen) {
+          drawGlow(x + 13, base - h + 18, 70, "rgba(103, 199, 255, 0.16)");
+          pixelRect(x, base - h, 8, h, "#67c7ff");
+          pixelRect(x + 8, base - h - 18, 11, h + 18, "#bff6ff");
+          pixelRect(x + 19, base - h + 8, 7, h - 4, "#356fb0");
+          pixelRect(x + 10, base - h - 26, 6, 8, "#fff1d6");
+        } else {
+          drawGlow(x + 18, base - 15, 82, "rgba(255, 84, 36, 0.16)");
+          pixelRect(x - 8, base - h + 10, 42, h + 8, "#2b1215");
+          pixelRect(x + 2, base - h + 2, 24, h + 14, "#5b1d18");
+          pixelRect(x + 9, base - 14, 12, 8, "#ff5424");
+          pixelRect(x + 13, base - 21, 7, 5, "#ffcf5f");
+        }
+      }
+
+      if (bossRoom) {
+        ctx.globalCompositeOperation = "screen";
+        const arenaGlow = ctx.createRadialGradient(world.roomW / 2, world.floor - 12, 35, world.roomW / 2, world.floor - 12, 470);
+        arenaGlow.addColorStop(0, frozen ? "rgba(191, 246, 255, 0.22)" : "rgba(255, 189, 95, 0.2)");
+        arenaGlow.addColorStop(0.48, frozen ? "rgba(103, 199, 255, 0.08)" : "rgba(255, 84, 36, 0.08)");
+        arenaGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = arenaGlow;
+        ctx.fillRect(0, 0, world.roomW, world.roomH);
+
+        ctx.globalAlpha = 0.5;
+        for (let i = 0; i < 5; i += 1) {
+          const x = 170 + i * 170;
+          ctx.beginPath();
+          ctx.moveTo(x - 38, 0);
+          ctx.lineTo(x + 44, 0);
+          ctx.lineTo(x + 110, world.floor);
+          ctx.lineTo(x - 116, world.floor);
+          ctx.closePath();
+          ctx.fillStyle = frozen ? "rgba(191, 246, 255, 0.055)" : "rgba(255, 207, 95, 0.045)";
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawDungeonWeather(room) {
+      const frozen = room.dungeonKey === "frozen";
+      const t = performance.now() / 1000;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < 46; i += 1) {
+        const seed = i * 91.7;
+        const speed = frozen ? 22 + (i % 5) * 9 : 34 + (i % 6) * 12;
+        const x = (seed * 13 + t * (frozen ? 18 : -24) + Math.sin(t + i) * 28) % (world.roomW + 80) - 40;
+        const y = (seed * 7 + t * speed) % world.roomH;
+        if (frozen) {
+          const size = 2 + (i % 3);
+          pixelRect(x, y, size, size, i % 4 === 0 ? "rgba(255, 255, 255, 0.72)" : "rgba(191, 246, 255, 0.48)");
+          if (i % 6 === 0) pixelRect(x - 5, y + 1, 10, 1, "rgba(103, 199, 255, 0.25)");
+        } else {
+          const ember = i % 4 === 0 ? "#ffcf5f" : "#ff5424";
+          drawGlow(x, y, 28 + (i % 4) * 8, i % 4 === 0 ? "rgba(255, 207, 95, 0.08)" : "rgba(255, 84, 36, 0.08)");
+          pixelRect(x, y, 3 + (i % 2), 3 + (i % 3), ember);
+          pixelRect(x + 1, y + 5, 2, 9, "rgba(255, 84, 36, 0.22)");
+        }
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = frozen ? 0.2 : 0.16;
+      for (let y = 0; y < world.roomH; y += 3) {
+        ctx.fillStyle = frozen ? "rgba(191, 246, 255, 0.18)" : "rgba(255, 207, 95, 0.15)";
+      ctx.fillRect(0, y, world.roomW, 1);
+      }
+      ctx.restore();
+    }
+
+    function drawRoomLighting(room) {
+      const frozen = room.dungeonKey === "frozen";
+      const t = performance.now() / 1000;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < 6; i += 1) {
+        const x = 110 + i * 210 + Math.sin(t * 0.35 + i) * 22;
+        const topWidth = frozen ? 42 + (i % 2) * 24 : 28 + (i % 3) * 18;
+        const bottomWidth = frozen ? 220 + (i % 3) * 45 : 170 + (i % 2) * 50;
+        ctx.globalAlpha = room.type === "boss" ? 0.55 : 0.38;
+        ctx.beginPath();
+        ctx.moveTo(x - topWidth, 0);
+        ctx.lineTo(x + topWidth, 0);
+        ctx.lineTo(x + bottomWidth, world.floor + 18);
+        ctx.lineTo(x - bottomWidth, world.floor + 18);
+        ctx.closePath();
+        const beam = ctx.createLinearGradient(x, 0, x, world.floor);
+        beam.addColorStop(0, frozen ? "rgba(191, 246, 255, 0.13)" : "rgba(255, 189, 95, 0.1)");
+        beam.addColorStop(0.55, frozen ? "rgba(103, 199, 255, 0.045)" : "rgba(255, 84, 36, 0.04)");
+        beam.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = beam;
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 5; i += 1) {
+        const x = 130 + i * 250;
+        const y = 118 + (i % 3) * 78;
+        drawGlow(x + Math.sin(t * 0.6 + i) * 18, y, frozen ? 145 : 120, frozen ? "rgba(191, 246, 255, 0.09)" : "rgba(255, 84, 36, 0.09)");
+      }
+      ctx.restore();
+    }
+
+    function drawFloorDetail(room) {
+      const frozen = room.dungeonKey === "frozen";
+      const t = performance.now() / 1000;
+      ctx.save();
+      const floorTop = world.floor - 2;
+      pixelRect(0, floorTop, world.roomW, 4, frozen ? "rgba(255, 255, 255, 0.26)" : "rgba(255, 189, 95, 0.22)");
+      pixelRect(0, world.floor + 20, world.roomW, 6, frozen ? "rgba(8, 24, 42, 0.72)" : "rgba(22, 7, 6, 0.76)");
+
+      for (let i = 0; i < 34; i += 1) {
+        const x = (i * 47 + (i % 5) * 19) % world.roomW;
+        const y = world.floor + 4 + (i % 4) * 9;
+        const w = 18 + (i % 4) * 9;
+        if (frozen) {
+          pixelRect(x, y, w, 2, i % 3 === 0 ? "rgba(255, 255, 255, 0.42)" : "rgba(103, 199, 255, 0.32)");
+          pixelRect(x + 5, y + 5, Math.max(7, w - 10), 1, "rgba(191, 246, 255, 0.22)");
+        } else {
+          pixelRect(x, y, w, 3, i % 3 === 0 ? "rgba(255, 84, 36, 0.4)" : "rgba(91, 23, 14, 0.8)");
+          if (i % 5 === 0) {
+            drawGlow(x + w / 2, y + 2, 46, "rgba(255, 84, 36, 0.12)");
+            pixelRect(x + 4, y + 4, Math.max(6, w - 8), 2, "rgba(255, 207, 95, 0.34)");
+          }
+        }
+      }
+
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < 12; i += 1) {
+        const x = (i * 101 + t * (frozen ? 16 : -22)) % world.roomW;
+        const y = world.floor + 8 + (i % 3) * 13;
+        pixelRect(x, y, frozen ? 45 : 24, frozen ? 2 : 3, frozen ? "rgba(255,255,255,0.18)" : "rgba(255,189,95,0.16)");
+      }
+      ctx.restore();
+    }
+
+    function drawCinematicForegroundFrame(room) {
+      const frozen = room.dungeonKey === "frozen";
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      const top = ctx.createLinearGradient(0, 0, 0, 150);
+      top.addColorStop(0, frozen ? "rgba(2, 9, 18, 0.62)" : "rgba(15, 3, 3, 0.64)");
+      top.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = top;
+      ctx.fillRect(0, 0, world.roomW, 150);
+
+      const bottom = ctx.createLinearGradient(0, world.floor - 20, 0, world.roomH);
+      bottom.addColorStop(0, "rgba(0, 0, 0, 0)");
+      bottom.addColorStop(1, frozen ? "rgba(1, 7, 14, 0.56)" : "rgba(18, 2, 2, 0.6)");
+      ctx.fillStyle = bottom;
+      ctx.fillRect(0, world.floor - 25, world.roomW, world.roomH - world.floor + 25);
+      ctx.restore();
+    }
+
+    function drawActorShadows(room) {
+      const frozen = room.dungeonKey === "frozen";
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      const drawShadow = (x, y, w, h, strength = 0.42) => {
+        const shadow = ctx.createRadialGradient(x + w / 2, y + h, 3, x + w / 2, y + h, Math.max(30, w * 0.78));
+        shadow.addColorStop(0, frozen ? `rgba(3, 14, 25, ${strength})` : `rgba(18, 3, 2, ${strength})`);
+        shadow.addColorStop(0.62, frozen ? `rgba(3, 14, 25, ${strength * 0.36})` : `rgba(18, 3, 2, ${strength * 0.36})`);
+        shadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = shadow;
+        ctx.fillRect(x - w * 0.4, y + h - 9, w * 1.8, 34);
+      };
+
+      room.enemies.forEach((e) => {
+        if (!e.dead) drawShadow(e.x, e.y, e.w, e.h, e.role === "boss" ? 0.58 : 0.38);
+      });
+      drawShadow(game.player.x, game.player.y, game.player.w, game.player.h, 0.34);
+      if (room.chest && !room.chest.opened) drawShadow(room.chest.x, room.chest.y, 52, 40, 0.3);
+      if (room.shrine && !room.shrine.used) drawShadow(room.shrine.x, room.shrine.y, 44, 62, 0.28);
+      ctx.restore();
+    }
+
+    function drawPlatformHighlights(room) {
+      const frozen = room.dungeonKey === "frozen";
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (const p of room.platforms) {
+        const shine = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y + p.h);
+        shine.addColorStop(0, "rgba(255, 255, 255, 0)");
+        shine.addColorStop(0.32, frozen ? "rgba(191, 246, 255, 0.16)" : "rgba(255, 207, 95, 0.12)");
+        shine.addColorStop(0.54, "rgba(255, 255, 255, 0.035)");
+        shine.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = shine;
+        ctx.fillRect(p.x, p.y, p.w, Math.max(8, p.h));
+        for (let x = p.x + 18; x < p.x + p.w; x += 74) {
+          pixelRect(x, p.y + 2, 38, 2, frozen ? "rgba(255,255,255,0.42)" : "rgba(255,207,95,0.34)");
+        }
+      }
+      ctx.restore();
     }
 
     function drawStoneRunes(y, alpha) {
@@ -2408,14 +3258,15 @@
 
     function drawForegroundAtmosphere(room) {
       const boss = room && room.type === "boss";
-      drawLightShafts(boss ? "rgba(255, 84, 36, 0.1)" : "rgba(255, 189, 95, 0.065)");
+      const frozen = room && room.dungeonKey === "frozen";
+      drawLightShafts(frozen ? (boss ? "rgba(103, 199, 255, 0.1)" : "rgba(191, 246, 255, 0.065)") : (boss ? "rgba(255, 84, 36, 0.1)" : "rgba(255, 189, 95, 0.065)"));
       ctx.save();
       ctx.globalAlpha = boss ? 0.42 : 0.28;
       for (let i = 0; i < 26; i += 1) {
         const x = (i * 97 + performance.now() / (12 + i % 5)) % world.roomW;
         const y = 80 + ((i * 71 + performance.now() / (20 + i % 3)) % 520);
         const size = i % 4 === 0 ? 7 : 4;
-        pixelRect(x, y, size, size, i % 3 === 0 ? "#ffcf5f" : "#ff5424");
+        pixelRect(x, y, size, size, frozen ? (i % 3 === 0 ? "#fff1d6" : "#67c7ff") : (i % 3 === 0 ? "#ffcf5f" : "#ff5424"));
       }
       ctx.globalAlpha = 1;
       pixelRect(0, 0, world.roomW, 16, "rgba(0, 0, 0, 0.46)");
@@ -2537,6 +3388,164 @@
     }
 
     function drawBackground(room) {
+      if (room.dungeonKey === "ember") return drawEmberBackground(room);
+      return drawFrozenBackground(room);
+    }
+
+    function drawFrozenBackground(room) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const bg = ctx.createLinearGradient(0, 0, 0, world.roomH);
+      bg.addColorStop(0, room.type === "boss" ? "#02101d" : "#041322");
+      bg.addColorStop(0.34, room.type === "mystery" ? "#101a2c" : "#082943");
+      bg.addColorStop(0.68, "#0d3855");
+      bg.addColorStop(1, "#06101a");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, world.roomW, world.roomH);
+
+      drawGlow(250, 170, 360, room.type === "mystery" ? "rgba(199, 121, 255, 0.16)" : "rgba(191, 246, 255, 0.12)");
+      drawGlow(980, 180, 390, room.type === "boss" ? "rgba(103, 199, 255, 0.32)" : "rgba(158, 229, 255, 0.18)");
+      drawIceCaveWalls(room);
+      drawIceCaveDepth(room);
+      drawIceRefraction(room);
+      drawCrystalClusters(room);
+      drawFrozenLake(room.type === "boss" ? 1 : 0.72);
+      drawFrostMist(room.type === "boss" ? 0.36 : 0.24);
+      drawSnowDrift(room.type === "boss" ? 90 : 62, room.type === "boss" ? 0.9 : 0.62);
+      drawVignette(room.type === "boss" ? 0.85 : 0.68);
+    }
+
+    function drawIceCaveWalls(room) {
+      pixelRect(0, 0, world.roomW, 76, "#03101a");
+      pixelRect(0, world.floor + 40, world.roomW, 100, "#030910");
+      const t = performance.now();
+      for (let i = 0; i < 18; i += 1) {
+        const x = i * 78 - 28;
+        const h = 58 + (i % 5) * 28;
+        ctx.fillStyle = i % 2 ? "#0b2b43" : "#0f3d5c";
+        ctx.beginPath();
+        ctx.moveTo(x, 70);
+        ctx.lineTo(x + 44, 70);
+        ctx.lineTo(x + 21, 70 + h + Math.sin(t / 700 + i) * 4);
+        ctx.closePath();
+        ctx.fill();
+        pixelRect(x + 18, 78, 5, h - 10, "rgba(191, 246, 255, 0.38)");
+      }
+      for (let i = 0; i < 15; i += 1) {
+        const x = i * 92 + 12;
+        const h = 42 + (i % 4) * 18;
+        ctx.fillStyle = i % 2 ? "#071c2d" : "#0b2639";
+        ctx.beginPath();
+        ctx.moveTo(x, world.floor + 42);
+        ctx.lineTo(x + 58, world.floor + 42);
+        ctx.lineTo(x + 31, world.floor + 42 - h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function drawIceCaveDepth(room) {
+      for (let layer = 0; layer < 3; layer += 1) {
+        const y = 175 + layer * 88;
+        const color = layer === 0 ? "#061827" : layer === 1 ? "#09263a" : "#0d3248";
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, world.floor);
+        for (let x = 0; x <= world.roomW; x += 86) {
+          ctx.lineTo(x, y + Math.sin(x / 90 + layer) * 18 + (x % 3) * 4);
+        }
+        ctx.lineTo(world.roomW, world.floor);
+        ctx.closePath();
+        ctx.globalAlpha = 0.42 - layer * 0.08;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      if (room.type === "boss") {
+        drawGlow(world.roomW / 2, 315, 360, "rgba(191, 246, 255, 0.2)");
+        pixelRect(470, 154, 340, 26, "rgba(191, 246, 255, 0.18)");
+        pixelRect(505, 180, 270, 16, "rgba(255, 255, 255, 0.16)");
+      }
+    }
+
+    function drawIceRefraction(room) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = room.type === "boss" ? 0.42 : 0.3;
+      for (let i = 0; i < 18; i += 1) {
+        const x = (i * 91 + Math.sin(performance.now() / 1100 + i) * 18) % world.roomW;
+        const y = 112 + (i % 6) * 62;
+        const shard = ctx.createLinearGradient(x - 26, y - 18, x + 42, y + 76);
+        shard.addColorStop(0, "rgba(255,255,255,0)");
+        shard.addColorStop(0.45, "rgba(191,246,255,0.34)");
+        shard.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = shard;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 36, y + 18);
+        ctx.lineTo(x + 18, y + 96);
+        ctx.lineTo(x - 12, y + 64);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function drawCrystalClusters(room) {
+      const clusters = room.type === "boss" ? [130, 290, 945, 1110] : [150, 360, 870, 1080];
+      clusters.forEach((x, i) => {
+        const y = world.floor - 25;
+        drawGlow(x, y - 52, 130, "rgba(103, 199, 255, 0.18)");
+        for (let c = 0; c < 4; c += 1) {
+          const cx = x + c * 18 - 28;
+          const h = 42 + ((i + c) % 4) * 18;
+          ctx.fillStyle = c % 2 ? "#67c7ff" : "#bff6ff";
+          ctx.beginPath();
+          ctx.moveTo(cx, y);
+          ctx.lineTo(cx + 16, y);
+          ctx.lineTo(cx + 8, y - h);
+          ctx.closePath();
+          ctx.fill();
+          pixelRect(cx + 7, y - h + 10, 3, h - 14, "rgba(255, 255, 255, 0.55)");
+        }
+      });
+    }
+
+    function drawFrozenLake(strength) {
+      drawGlow(world.roomW / 2, 602, 390, `rgba(103, 199, 255, ${0.14 * strength})`);
+      pixelRect(0, world.floor - 18, world.roomW, 28, `rgba(191, 246, 255, ${0.2 * strength})`);
+      for (let x = 0; x < world.roomW; x += 95) {
+        pixelRect((x + performance.now() / 35) % world.roomW, world.floor - 8 + Math.sin(x) * 4, 58, 3, "rgba(255, 255, 255, 0.34)");
+        pixelRect((x + 38) % world.roomW, world.floor + 10, 44, 2, "rgba(103, 199, 255, 0.32)");
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const reflection = ctx.createLinearGradient(0, world.floor - 30, 0, world.roomH);
+      reflection.addColorStop(0, `rgba(255,255,255,${0.16 * strength})`);
+      reflection.addColorStop(0.28, `rgba(103,199,255,${0.1 * strength})`);
+      reflection.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = reflection;
+      ctx.fillRect(0, world.floor - 30, world.roomW, 120);
+      ctx.restore();
+    }
+
+    function drawFrostMist(alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < 8; i += 1) {
+        const x = (performance.now() / (22 + i * 3) + i * 180) % world.roomW;
+        const y = 260 + i * 34;
+        const mist = ctx.createLinearGradient(x - 160, y, x + 170, y);
+        mist.addColorStop(0, "rgba(0,0,0,0)");
+        mist.addColorStop(0.5, "#bff6ff");
+        mist.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = mist;
+        ctx.fillRect(x - 180, y, 350, 16);
+      }
+      ctx.restore();
+    }
+
+    function drawEmberBackground(room) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const bg = ctx.createLinearGradient(0, 0, 0, world.roomH);
       bg.addColorStop(0, room.type === "boss" ? "#180609" : "#050407");
@@ -2549,18 +3558,37 @@
       drawGlow(270, 170, 310, room.type === "mystery" ? "rgba(199, 121, 255, 0.12)" : "rgba(103, 199, 255, 0.06)");
       drawGlow(965, 150, 300, room.type === "boss" ? "rgba(255, 74, 36, 0.28)" : "rgba(255, 150, 72, 0.15)");
       drawCavernLayer(18, 120, "#0b090d", 96, 230);
-      drawBrickWall(0, 52, world.roomW, 568, room.type === "boss");
-      drawArches(room.type === "boss");
+      drawEmberBrickWall(0, 52, world.roomW, 568, room.type === "boss");
+      drawEmberArches(room.type === "boss");
       drawLavaRiver(595, 84, room.type === "boss" ? 0.95 : 0.68);
       drawLavaFalls(room.type === "boss");
-      drawRoomDecor(room);
-      drawGemVeins(room.type === "boss");
+      drawHeatDistortion(room);
+      drawEmberRoomDecor(room);
+      drawEmberGemVeins(room.type === "boss");
       drawGlow(180, 520, 220, "rgba(255, 84, 36, 0.18)");
-      drawCracks(room.type === "boss");
+      drawEmberCracks(room.type === "boss");
       drawMagicMist(room.type === "boss" ? "#ff5424" : room.type === "mystery" ? "#c779ff" : "#ffbd5f", room.type === "boss" ? 0.34 : 0.2);
       drawStoneRunes(96, room.type === "boss" ? 0.38 : 0.24);
-      drawEmbers(room.type === "boss" ? 84 : 56, room.type === "boss" ? 1 : 0.65);
+      drawFireSparks(room.type === "boss" ? 84 : 56, room.type === "boss" ? 1 : 0.65);
       drawVignette(room.type === "boss" ? 0.85 : 0.68);
+    }
+
+    function drawHeatDistortion(room) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = room.type === "boss" ? 0.42 : 0.28;
+      for (let i = 0; i < 10; i += 1) {
+        const y = 190 + i * 36;
+        const x = (performance.now() / (18 + i) + i * 131) % world.roomW;
+        const heat = ctx.createLinearGradient(x - 120, y, x + 160, y);
+        heat.addColorStop(0, "rgba(255,84,36,0)");
+        heat.addColorStop(0.48, "rgba(255,189,95,0.16)");
+        heat.addColorStop(1, "rgba(255,84,36,0)");
+        ctx.fillStyle = heat;
+        ctx.fillRect(x - 140, y + Math.sin(performance.now() / 260 + i) * 8, 300, 12);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
     }
 
     function drawMagicMist(color, alpha) {
@@ -2582,38 +3610,122 @@
 
     function drawPlatforms(room) {
       for (const p of room.platforms) {
+        if (room.dungeonKey === "ember") {
+          drawGlow(p.x + p.w / 2, p.y + 10, Math.min(190, p.w * 0.45), "rgba(255, 84, 36, 0.08)");
+          pixelRect(p.x - 8, p.y + 10, p.w + 16, p.h + 15, "#070506");
+          pixelRect(p.x - 3, p.y + 3, p.w + 6, p.h + 10, "#141015");
+          pixelRect(p.x, p.y, p.w, p.h, "#272127");
+          pixelRect(p.x, p.y, p.w, 7, "#887468");
+          pixelRect(p.x, p.y + 8, p.w, 5, "#41343a");
+          pixelRect(p.x, p.y + p.h - 5, p.w, 5, "#110c0e");
+          for (let x = p.x; x < p.x + p.w; x += 34) pixelRect(x, p.y + 9, 3, p.h - 9, "#0b090b");
+          for (let x = p.x + 8; x < p.x + p.w; x += 34) pixelRect(x, p.y + 16, 18, 8, "#33292c");
+          for (let i = 18; i < p.w; i += 54) {
+            pixelRect(p.x + i, p.y + 8, 22, 3, "rgba(255, 89, 34, 0.5)");
+            pixelRect(p.x + i + 5, p.y + 12, 10, 2, "rgba(255, 207, 95, 0.42)");
+          }
+          for (let i = 22; i < p.w; i += 68) {
+            pixelRect(p.x + i, p.y + p.h + 2, 5, 24 + (i % 3) * 8, "#080506");
+            pixelRect(p.x + i + 1, p.y + p.h + 2, 2, 18, "rgba(255, 84, 36, 0.24)");
+          }
+          continue;
+        }
+        drawGlow(p.x + p.w / 2, p.y + 8, Math.min(190, p.w * 0.45), "rgba(191, 246, 255, 0.08)");
         pixelRect(p.x - 8, p.y + 10, p.w + 16, p.h + 15, "#070506");
-        pixelRect(p.x - 3, p.y + 3, p.w + 6, p.h + 10, "#141015");
-        pixelRect(p.x, p.y, p.w, p.h, "#272127");
-        pixelRect(p.x, p.y, p.w, 7, "#887468");
-        pixelRect(p.x, p.y + 8, p.w, 5, "#41343a");
+        pixelRect(p.x - 3, p.y + 3, p.w + 6, p.h + 10, "#0b1520");
+        pixelRect(p.x, p.y, p.w, p.h, "#1a2e3c");
+        pixelRect(p.x, p.y, p.w, 7, "#bff6ff");
+        pixelRect(p.x, p.y + 8, p.w, 5, "#3c789c");
         pixelRect(p.x, p.y + p.h - 5, p.w, 5, "#110c0e");
         for (let x = p.x; x < p.x + p.w; x += 34) {
-          pixelRect(x, p.y + 9, 3, p.h - 9, "#0b090b");
+          pixelRect(x, p.y + 9, 3, p.h - 9, "#071018");
         }
         for (let x = p.x + 8; x < p.x + p.w; x += 34) {
-          pixelRect(x, p.y + 16, 18, 8, "#33292c");
+          pixelRect(x, p.y + 16, 18, 8, "#15304a");
         }
         for (let i = 18; i < p.w; i += 54) {
-          pixelRect(p.x + i, p.y + 8, 22, 3, "rgba(255, 89, 34, 0.5)");
-          pixelRect(p.x + i + 5, p.y + 12, 10, 2, "rgba(255, 207, 95, 0.42)");
+          pixelRect(p.x + i, p.y + 8, 22, 3, "rgba(158, 229, 255, 0.5)");
+          pixelRect(p.x + i + 5, p.y + 12, 10, 2, "rgba(255, 241, 214, 0.42)");
+        }
+        for (let i = 22; i < p.w; i += 68) {
+          pixelRect(p.x + i, p.y + p.h + 2, 5, 24 + (i % 3) * 8, "#06111b");
+          pixelRect(p.x + i + 1, p.y + p.h + 2, 2, 18, "rgba(191, 246, 255, 0.22)");
         }
       }
     }
 
     function drawDoorways(room) {
-      drawDoor(14, world.floor - 142, game.roomIndex === 0 ? "#4d4d5b" : "#ffbd5f", false);
-      drawDoor(world.roomW - 70, world.floor - 142, game.roomLocked || game.roomIndex === 6 ? "#9a2b20" : "#ffbd5f", !game.roomLocked && game.roomIndex !== 6);
+      const open = room.dungeonKey === "ember" ? "#ffbd5f" : "#9ee5ff";
+      const locked = room.dungeonKey === "ember" ? "#9a2b20" : "#15304a";
+      drawDoor(14, world.floor - 142, game.roomIndex === 0 ? "#4d4d5b" : open, false);
+      drawDoor(world.roomW - 70, world.floor - 142, game.roomLocked || game.roomIndex === 6 ? locked : open, !game.roomLocked && game.roomIndex !== 6);
     }
 
     function drawHazard(h) {
+      if (h.type === "lava" || h.type === "jet") return drawEmberHazard(h);
+      const pulse = Math.sin(performance.now() / 130 + h.x) * 0.5 + 0.5;
+      drawGlow(h.x + h.w / 2, h.y + h.h / 2, h.active ? 170 : 88, `rgba(103, 199, 255, ${h.active ? 0.24 + pulse * 0.1 : 0.16})`);
+      pixelRect(h.x - 8, h.y + h.h - 3, h.w + 16, 11, "#080506");
+      pixelRect(h.x, h.y, h.w, h.h, h.active ? "#67c7ff" : "rgba(103, 199, 255, 0.2)");
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const iceShine = ctx.createLinearGradient(h.x, h.y, h.x + h.w, h.y + h.h);
+      iceShine.addColorStop(0, "rgba(255,255,255,0)");
+      iceShine.addColorStop(0.45, h.active ? "rgba(255,255,255,0.34)" : "rgba(191,246,255,0.14)");
+      iceShine.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = iceShine;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.restore();
+      for (let x = h.x + 8; x < h.x + h.w; x += 42) {
+        pixelRect(x, h.y + 4 + Math.sin(performance.now() / 180 + x) * 4, 26, 4, h.active ? "#bff6ff" : "rgba(191, 246, 255, 0.28)");
+        pixelRect(x + 8, h.y + 12, 12, 3, h.active ? "#fff1d6" : "rgba(255, 241, 214, 0.16)");
+      }
+      if (h.active) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (let i = 0; i < 5; i += 1) {
+          const x = h.x + 14 + i * Math.max(22, h.w / 5);
+          pixelRect(x, h.y - 8 - (i % 2) * 6, 5, 15, "rgba(191, 246, 255, 0.36)");
+          pixelRect(x + 1, h.y - 18 - (i % 3) * 5, 3, 8, "rgba(255, 255, 255, 0.28)");
+        }
+        ctx.restore();
+      }
+      if (h.type === "spike" && h.active) {
+        pixelRect(h.x - 4, h.y, h.w + 8, h.h, "rgba(103, 199, 255, 0.34)");
+        pixelRect(h.x + 8, h.y, h.w - 16, h.h, "#bff6ff");
+        pixelRect(h.x + 15, h.y + 12, 6, h.h - 24, "rgba(255, 255, 255, 0.42)");
+        pixelRect(h.x - 8, h.y + h.h - 4, h.w + 16, 10, "#15304a");
+      }
+    }
+
+    function drawEmberHazard(h) {
       const pulse = Math.sin(performance.now() / 130 + h.x) * 0.5 + 0.5;
       drawGlow(h.x + h.w / 2, h.y + h.h / 2, h.active ? 170 : 88, `rgba(255, 84, 36, ${h.active ? 0.24 + pulse * 0.1 : 0.16})`);
       pixelRect(h.x - 8, h.y + h.h - 3, h.w + 16, 11, "#080506");
       pixelRect(h.x, h.y, h.w, h.h, h.active ? "#b02d18" : "rgba(255, 84, 36, 0.2)");
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const lavaShine = ctx.createLinearGradient(h.x, h.y, h.x + h.w, h.y);
+      lavaShine.addColorStop(0, "rgba(255,84,36,0)");
+      lavaShine.addColorStop(0.5, h.active ? "rgba(255,207,95,0.34)" : "rgba(255,189,95,0.13)");
+      lavaShine.addColorStop(1, "rgba(255,84,36,0)");
+      ctx.fillStyle = lavaShine;
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.restore();
       for (let x = h.x + 8; x < h.x + h.w; x += 42) {
         pixelRect(x, h.y + 4 + Math.sin(performance.now() / 180 + x) * 4, 26, 4, h.active ? "#ffbd5f" : "rgba(255, 189, 95, 0.28)");
         pixelRect(x + 8, h.y + 12, 12, 3, h.active ? "#fff1d6" : "rgba(255, 241, 214, 0.16)");
+      }
+      if (h.active) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (let i = 0; i < 6; i += 1) {
+          const x = h.x + 10 + i * Math.max(18, h.w / 6);
+          const flame = Math.sin(performance.now() / 95 + i) * 6;
+          pixelRect(x, h.y - 6 + flame, 7, 18, "rgba(255, 84, 36, 0.42)");
+          pixelRect(x + 2, h.y - 14 + flame, 3, 12, "rgba(255, 207, 95, 0.36)");
+        }
+        ctx.restore();
       }
       if (h.type === "jet" && h.active) {
         pixelRect(h.x - 4, h.y, h.w + 8, h.h, "rgba(255, 84, 36, 0.34)");
@@ -2636,8 +3748,8 @@
     }
 
     function drawShrine(s) {
-      const color = s.kind === "heal" ? "#79d56e" : s.kind === "power" ? "#ff4a24" : "#c779ff";
-      const glow = s.kind === "heal" ? "rgba(121, 213, 110, 0.24)" : s.kind === "power" ? "rgba(255, 74, 36, 0.28)" : "rgba(199, 121, 255, 0.27)";
+      const color = s.kind === "heal" ? "#79d56e" : s.kind === "power" ? "#67c7ff" : "#c779ff";
+      const glow = s.kind === "heal" ? "rgba(121, 213, 110, 0.24)" : s.kind === "power" ? "rgba(103, 199, 255, 0.28)" : "rgba(199, 121, 255, 0.27)";
       const bob = Math.sin(performance.now() / 360 + s.x) * 3;
       drawGlow(s.x + 22, s.y + 20, 128, glow);
       pixelRect(s.x - 6, s.y + 55, 56, 10, "#0b0809");
@@ -2671,10 +3783,20 @@
     function drawPlayer() {
       const p = game.player;
       const flash = p.hitFlash > 0 ? "#fff1d6" : (p.inv > 0 ? "#67c7ff" : "#f6ebdc");
-      drawGlow(p.x + p.w / 2, p.y + p.h / 2, 104, p.inv > 0 ? "rgba(103, 199, 255, 0.34)" : "rgba(255, 189, 95, 0.16)");
+      drawGlow(p.x + p.w / 2, p.y + p.h / 2, 128, p.inv > 0 ? "rgba(103, 199, 255, 0.34)" : "rgba(255, 189, 95, 0.16)");
+      drawHeroLightRim(p);
       drawHeroSprite(p, flash);
       drawWeaponSprite(p.weapon, p.x, p.y, p.w, p.h, p.facing, p.attackCd, getPlayerAim());
       drawAimReticle(p);
+    }
+
+    function drawHeroLightRim(p) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      pixelRect(p.x + 4, p.y - 3, p.w - 8, 3, "rgba(255,255,255,0.28)");
+      pixelRect(p.x + p.w - 2, p.y + 8, 3, p.h - 18, "rgba(255,241,214,0.18)");
+      pixelRect(p.x + 2, p.y + p.h - 6, p.w - 4, 3, "rgba(103,199,255,0.16)");
+      ctx.restore();
     }
 
     function drawAimReticle(p) {
@@ -2688,55 +3810,208 @@
     }
 
     function drawEnemy(e) {
-      drawGlow(e.x + e.w / 2, e.y + e.h / 2, e.role === "boss" ? 220 : 104, e.role === "boss" ? "rgba(255, 74, 36, 0.34)" : "rgba(255, 84, 36, 0.18)");
+      const frozen = currentRoom().dungeonKey === "frozen";
+      if (e.frozen > 0) {
+        drawGlow(e.x + e.w / 2, e.y + e.h / 2, 150, "rgba(191, 246, 255, 0.32)");
+      }
+      drawGlow(e.x + e.w / 2, e.y + e.h / 2, e.role === "boss" ? 220 : 104, e.role === "boss" ? (frozen ? "rgba(103, 199, 255, 0.34)" : "rgba(255, 74, 36, 0.34)") : (frozen ? "rgba(158, 229, 255, 0.18)" : "rgba(255, 84, 36, 0.18)"));
       drawEnemySprite(e);
+      if (e.frozen > 0) drawFrozenOverlay(e);
       drawEnemyDetails(e);
       pixelRect(e.x - 4, e.y - 19, e.w + 8, 10, "rgba(0, 0, 0, 0.78)");
       pixelRect(e.x, e.y - 16, e.w * Math.max(0, e.hp / e.maxHp), 5, "#79d56e");
       pixelRect(e.x, e.y - 11, e.w * Math.max(0, e.hp / e.maxHp), 2, "#2f7d40");
       if (e.role === "boss") {
+        const shieldTint = frozen ? "#bff6ff" : "#ffbd5f";
+        const shieldGlow = frozen ? "rgba(191, 246, 255, 0.28)" : "rgba(255, 189, 95, 0.3)";
+        const shieldBand = frozen ? "rgba(191, 246, 255, 0.48)" : "rgba(255, 84, 36, 0.5)";
         pixelRect(e.x + 20, e.y - 23, 56, 13, "#12080a");
-        pixelRect(e.x + 24, e.y - 20, 48, 7, "#ffbd5f");
-        pixelRect(e.x + 36, e.y - 28, 24, 8, "#ff5424");
+        pixelRect(e.x + 24, e.y - 20, 48, 7, e.shielded ? "#fff1d6" : (frozen ? "#9ee5ff" : "#ffbd5f"));
+        pixelRect(e.x + 36, e.y - 28, 24, 8, frozen ? "#67c7ff" : "#ff5424");
+        if (e.shielded) {
+          drawGlow(e.x + e.w / 2, e.y + e.h / 2, 260, shieldGlow);
+          pixelRect(e.x - 12, e.y + 18, e.w + 24, 8, shieldBand);
+          pixelRect(e.x - 18, e.y + e.h - 34, e.w + 36, 8, "rgba(255, 241, 214, 0.38)");
+          pixelRect(e.x + 4, e.y + 38, e.w - 8, 5, shieldTint);
+        }
       }
     }
 
+    function drawFrozenOverlay(e) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = 0.72;
+      pixelRect(e.x - 3, e.y + 4, e.w + 6, 5, "rgba(255,255,255,0.46)");
+      pixelRect(e.x + 5, e.y + e.h * 0.28, e.w - 10, 4, "rgba(191,246,255,0.42)");
+      pixelRect(e.x + e.w * 0.22, e.y - 8, 6, e.h + 12, "rgba(103,199,255,0.32)");
+      pixelRect(e.x + e.w * 0.68, e.y + 8, 5, e.h - 2, "rgba(255,255,255,0.34)");
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
     function drawHeroSprite(p, body) {
-      const bob = p.grounded ? Math.sin(performance.now() / 90) * Math.min(3, Math.abs(p.vx) * 0.5) : -3;
-      const x = p.x;
-      const y = p.y + bob;
+      const run = p.grounded ? Math.sin(performance.now() / 72) * Math.min(5, Math.abs(p.vx) * 0.62) : -4;
+      const bob = p.grounded ? Math.abs(run) * 0.26 : -4;
+      const x = Math.round(p.x);
+      const y = Math.round(p.y + bob);
       const face = p.facing > 0 ? 1 : -1;
-      pixelRect(x + 1, y + p.h - 4 - bob, p.w + 2, 7, "rgba(0, 0, 0, 0.48)");
-      pixelRect(x + 6, y - 2, 22, 16, "#080608");
-      pixelRect(x + 8, y, 18, 13, body);
-      pixelRect(x + 9, y + 6, 16, 5, "#151922");
-      pixelRect(x + 17 + face * 4, y + 7, 5, 3, "#ffdf91");
-      pixelRect(x + 3, y + 16, 29, 32, "#080608");
-      pixelRect(x + 6, y + 18, 23, 28, body);
-      pixelRect(x + 9, y + 22, 17, 18, "#2f3541");
-      pixelRect(x + 15, y + 19, 5, 25, p.weapon.color);
-      pixelRect(x - 1, y + 24, 10, 22, "#080608");
-      pixelRect(x + 26, y + 24, 10, 22, "#080608");
-      pixelRect(x + 1, y + 25, 7, 17, p.weapon.color);
-      pixelRect(x + 27, y + 25, 7, 17, p.weapon.color);
-      pixelRect(x + 5, y + 47, 11, 18, "#080608");
-      pixelRect(x + 19, y + 47, 11, 18, "#080608");
-      pixelRect(x + 7, y + 48, 7, 14, body);
-      pixelRect(x + 21, y + 48, 7, 14, body);
-      pixelRect(x + 1, y + 60, 15, 5, "#171b24");
-      pixelRect(x + 18, y + 60, 15, 5, "#171b24");
-      pixelRect(x + 8, y + 21, 18, 3, "#fff1d6");
+      const accent = p.weapon.color;
+      const cloak = p.weapon.type === "froststaff" ? "#15304a" : p.weapon.type === "greatblade" ? "#46110d" : "#1b2230";
+      const leather = "#5b392f";
+      const armor = "#303746";
+      const armorDark = "#171b24";
+      const skin = "#ffdf91";
+
+      pixelRect(x - 4, p.y + p.h - 3, p.w + 8, 8, "rgba(0, 0, 0, 0.52)");
+      drawGlow(x + p.w / 2, y + 31, 92, p.weapon.type === "froststaff" ? "rgba(191, 246, 255, 0.16)" : p.weapon.type === "greatblade" ? "rgba(255, 84, 36, 0.16)" : "rgba(255, 241, 214, 0.09)");
+
+      ctx.save();
+      ctx.translate(x + p.w / 2, y);
+      ctx.scale(face, 1);
+      const block = (px, py, w, h, color) => pixelRect(px, py, w, h, color);
+
+      block(-18, 16, 10, 39, "#080608");
+      block(-16, 18, 8, 34, cloak);
+      block(8, 17, 12, 42, "#080608");
+      block(10, 19, 9, 36, cloak);
+      block(-17, 18, 36, 6, "rgba(255, 241, 214, 0.16)");
+      block(-14, 22, 30, 30, "#080608");
+      block(-11, 24, 24, 27, body);
+      block(-9, 27, 20, 18, armor);
+      block(-7, 30, 16, 4, "rgba(255, 241, 214, 0.32)");
+      block(-2, 24, 5, 27, accent);
+      block(-12, 43, 27, 6, leather);
+      block(-14, 18, 9, 10, "#d8d1c4");
+      block(7, 18, 9, 10, "#d8d1c4");
+
+      block(-23, 25 + run * 0.18, 12, 26, "#080608");
+      block(-21, 28 + run * 0.18, 8, 19, accent);
+      block(13, 25 - run * 0.18, 12, 26, "#080608");
+      block(15, 28 - run * 0.18, 8, 19, accent);
+      block(17, 42, 10, 8, skin);
+
+      block(-13, 50 + Math.max(0, run * 0.25), 11, 18, "#080608");
+      block(-10, 51 + Math.max(0, run * 0.25), 7, 14, body);
+      block(4, 50 + Math.max(0, -run * 0.25), 11, 18, "#080608");
+      block(6, 51 + Math.max(0, -run * 0.25), 7, 14, body);
+      block(-18, 64 + Math.max(0, run * 0.25), 16, 5, armorDark);
+      block(3, 64 + Math.max(0, -run * 0.25), 17, 5, armorDark);
+      block(-16, 61 + Math.max(0, run * 0.25), 8, 4, "#d8d1c4");
+      block(7, 61 + Math.max(0, -run * 0.25), 8, 4, "#d8d1c4");
+
+      block(-11, 0, 23, 18, "#080608");
+      block(-8, 2, 18, 14, body);
+      block(-10, -4, 21, 8, "#080608");
+      block(-7, -2, 16, 5, "#d8d1c4");
+      block(-8, 8, 18, 6, armorDark);
+      block(2, 9, 6, 3, skin);
+      block(7, 5, 5, 5, accent);
+      block(-12, 5, 4, 10, "#d8d1c4");
+      block(-5, -8, 10, 5, accent);
+      block(-2, -12, 4, 5, "#fff1d6");
+
+      ctx.globalCompositeOperation = "screen";
+      block(-11, 1, 3, 46, "rgba(255, 255, 255, 0.18)");
+      block(10, 8, 3, 38, "rgba(255, 241, 214, 0.14)");
+      ctx.restore();
     }
 
     function drawEnemySprite(e) {
       const color = e.hitFlash > 0 ? "#fff1d6" : e.color;
       if (e.type === "slime") return drawSlimeEnemy(e, color);
       if (e.type === "bat") return drawBatEnemy(e, color);
-      if (e.type === "imp") return drawImpEnemy(e, color);
-      if (e.type === "exploder") return drawExploderEnemy(e, color);
-      if (e.type === "brute") return drawBruteEnemy(e, color);
-      if (e.type === "king") return drawKingEnemy(e, color);
+      if (e.type === "imp") return drawEmberImpEnemy(e, color);
+      if (e.type === "exploder") return drawEmberExploderEnemy(e, color);
+      if (e.type === "brute") return drawEmberBruteEnemy(e, color);
+      if (e.type === "king") return drawEmberKingEnemy(e, color);
+      if (e.type === "crystalSlime") return drawCrystalOozeEnemy(e, color);
+      if (e.type === "wraith") return drawSnowWraithEnemy(e, color);
+      if (e.type === "frostling") return drawShardSkaterEnemy(e, color);
+      if (e.type === "snowburster") return drawSnowburstEnemy(e, color);
+      if (e.type === "glacier") return drawGlacierBreakerEnemy(e, color);
+      if (e.type === "frostCrystal") return drawFrostCrystalEnemy(e, color);
+      if (e.type === "frostbinder") return drawKingEnemy(e, color);
       return drawKnightEnemy(e, color);
+    }
+
+    function drawFrostCrystalEnemy(e, color) {
+      const pulse = Math.sin(performance.now() / 130 + e.x) * 4;
+      drawGlow(e.x + e.w / 2, e.y + e.h / 2, 120, "rgba(191, 246, 255, 0.24)");
+      pixelRect(e.x + 6, e.y + e.h - 2, e.w - 12, 8, "rgba(0, 0, 0, 0.48)");
+      pixelRect(e.x + e.w / 2 - 8, e.y + 4 + pulse, 16, e.h - 10, "#080608");
+      pixelRect(e.x + e.w / 2 - 15, e.y + 18 + pulse, 30, e.h - 30, color);
+      pixelRect(e.x + e.w / 2 - 5, e.y + 10 + pulse, 10, e.h - 12, "#fff1d6");
+      pixelRect(e.x + e.w / 2 - 22, e.y + 32 + pulse, 44, 9, "#67c7ff");
+      pixelRect(e.x + e.w / 2 - 13, e.y - 3 + pulse, 26, 13, "#bff6ff");
+    }
+
+    function drawShardSkaterEnemy(e, color) {
+      const skate = Math.sin(performance.now() / 90 + e.x) * 3;
+      drawGlow(e.x + e.w / 2, e.y + 34, 64, "rgba(103, 199, 255, 0.16)");
+      pixelRect(e.x + 4, e.y + e.h - 2, e.w - 8, 6, "rgba(0, 0, 0, 0.45)");
+      pixelRect(e.x + 10, e.y + 2 + skate, e.w - 20, 16, "#080608");
+      pixelRect(e.x + 13, e.y + 5 + skate, e.w - 26, 12, color);
+      pixelRect(e.x + 3, e.y + 21, e.w - 6, 32, "#080608");
+      pixelRect(e.x + 8, e.y + 24, e.w - 16, 26, "#bff6ff");
+      pixelRect(e.x + 15, e.y + 29, e.w - 30, 13, "#15304a");
+      pixelRect(e.x + 4, e.y + 54, 15, 5, "#fff1d6");
+      pixelRect(e.x + e.w - 19, e.y + 54, 15, 5, "#fff1d6");
+      pixelRect(e.x + e.w / 2 - 4, e.y - 12 + skate, 8, 18, "#67c7ff");
+    }
+
+    function drawCrystalOozeEnemy(e, color) {
+      const pulse = Math.sin(performance.now() / 150 + e.x) * 4;
+      drawGlow(e.x + e.w / 2, e.y + e.h / 2, 82, "rgba(191, 246, 255, 0.18)");
+      pixelRect(e.x + 4, e.y + e.h - 4, e.w - 8, 8, "rgba(0, 0, 0, 0.42)");
+      pixelRect(e.x + 8, e.y + 18 + pulse, e.w - 16, e.h - 18 - pulse, "#080608");
+      pixelRect(e.x + 13, e.y + 10 + pulse, e.w - 26, e.h - 18 - pulse, color);
+      pixelRect(e.x + 24, e.y - 3 + pulse, 12, 23, "#bff6ff");
+      pixelRect(e.x + 41, e.y + 5 + pulse, 10, 19, "#fff1d6");
+      pixelRect(e.x + 17, e.y + 25, 6, 5, "#15304a");
+      pixelRect(e.x + e.w - 24, e.y + 25, 6, 5, "#15304a");
+    }
+
+    function drawSnowWraithEnemy(e, color) {
+      const drift = Math.sin(performance.now() / 120 + e.x) * 7;
+      drawGlow(e.x + e.w / 2, e.y + e.h / 2, 90, "rgba(255, 255, 255, 0.16)");
+      pixelRect(e.x + 14, e.y + 5 + drift, e.w - 28, e.h + 18, "rgba(8, 6, 8, 0.75)");
+      pixelRect(e.x + 18, e.y + 7 + drift, e.w - 36, e.h + 4, color);
+      pixelRect(e.x + 6, e.y + 20 + drift, 18, 8, "rgba(191, 246, 255, 0.55)");
+      pixelRect(e.x + e.w - 24, e.y + 20 - drift, 18, 8, "rgba(191, 246, 255, 0.55)");
+      pixelRect(e.x + 20, e.y + 18 + drift, 5, 5, "#15304a");
+      pixelRect(e.x + e.w - 25, e.y + 18 + drift, 5, 5, "#15304a");
+      pixelRect(e.x + e.w / 2 - 8, e.y + e.h + 5 + drift, 16, 12, "rgba(255, 255, 255, 0.28)");
+    }
+
+    function drawSnowburstEnemy(e, color) {
+      drawGlow(e.x + e.w / 2, e.y + 28, 78, "rgba(191, 246, 255, 0.22)");
+      pixelRect(e.x + 5, e.y + e.h - 3, e.w - 10, 8, "rgba(0, 0, 0, 0.48)");
+      pixelRect(e.x + 9, e.y + 9, e.w - 18, e.h - 8, "#080608");
+      pixelRect(e.x + 13, e.y + 12, e.w - 26, e.h - 15, color);
+      pixelRect(e.x + e.w / 2 - 10, e.y + 18, 20, 22, "#67c7ff");
+      pixelRect(e.x + e.w / 2 - 5, e.y + 12, 10, 34, "#fff1d6");
+      pixelRect(e.x + 4, e.y + 28, 12, 16, "#bff6ff");
+      pixelRect(e.x + e.w - 16, e.y + 28, 12, 16, "#bff6ff");
+    }
+
+    function drawGlacierBreakerEnemy(e, color) {
+      const x = e.x;
+      const y = e.y;
+      drawGlow(x + e.w / 2, y + 62, 130, "rgba(103, 199, 255, 0.18)");
+      pixelRect(x + 5, y + e.h - 3, e.w - 8, 9, "rgba(0, 0, 0, 0.5)");
+      pixelRect(x + 22, y - 14, e.w - 44, 38, "#080608");
+      pixelRect(x + 27, y - 8, e.w - 54, 30, "#bff6ff");
+      pixelRect(x + 7, y + 25, e.w - 14, 58, "#080608");
+      pixelRect(x + 14, y + 29, e.w - 28, 50, color);
+      pixelRect(x + 28, y + 38, e.w - 56, 25, "#15304a");
+      pixelRect(x - 10, y + 29, 25, 34, "#080608");
+      pixelRect(x + e.w - 15, y + 29, 25, 34, "#080608");
+      pixelRect(x - 5, y + 34, 17, 23, "#bff6ff");
+      pixelRect(x + e.w - 12, y + 34, 17, 23, "#bff6ff");
+      pixelRect(x + 18, y + 83, 18, 30, "#080608");
+      pixelRect(x + e.w - 36, y + 83, 18, 30, "#080608");
+      pixelRect(x + 31, y + 4, 8, 5, "#15304a");
+      pixelRect(x + e.w - 39, y + 4, 8, 5, "#15304a");
     }
 
     function drawSlimeEnemy(e, color) {
@@ -2746,7 +4021,7 @@
       pixelRect(e.x + 6, e.y + 4 + pulse, e.w - 12, e.h - 8 - pulse, color);
       pixelRect(e.x + 11, e.y + 14, 6, 5, "#fff1d6");
       pixelRect(e.x + e.w - 17, e.y + 14, 6, 5, "#fff1d6");
-      pixelRect(e.x + 15, e.y + e.h - 10, e.w - 30, 4, "#ffbd5f");
+      pixelRect(e.x + 15, e.y + e.h - 10, e.w - 30, 4, "#bff6ff");
     }
 
     function drawBatEnemy(e, color) {
@@ -2762,17 +4037,17 @@
     }
 
     function drawImpEnemy(e, color) {
-      drawPixelPerson(e.x, e.y, e.w, e.h, color, "#ffbd5f", false, e.facing);
+      drawPixelPerson(e.x, e.y, e.w, e.h, color, "#bff6ff", false, e.facing);
       pixelRect(e.x + 2, e.y - 8, 8, 12, "#080608");
       pixelRect(e.x + e.w - 10, e.y - 8, 8, 12, "#080608");
-      pixelRect(e.x + 4, e.y - 6, 5, 9, "#ffbd5f");
-      pixelRect(e.x + e.w - 9, e.y - 6, 5, 9, "#ffbd5f");
+      pixelRect(e.x + 4, e.y - 6, 5, 9, "#bff6ff");
+      pixelRect(e.x + e.w - 9, e.y - 6, 5, 9, "#bff6ff");
     }
 
     function drawExploderEnemy(e, color) {
-      drawPixelPerson(e.x, e.y, e.w, e.h, color, "#ff5424", false, e.facing);
-      drawGlow(e.x + e.w / 2, e.y + 26, 58, "rgba(255, 212, 95, 0.22)");
-      drawPixelGem(e.x + e.w / 2 - 6, e.y + 18, "#ffd45f", "rgba(255, 212, 95, 0.22)");
+      drawPixelPerson(e.x, e.y, e.w, e.h, color, "#67c7ff", false, e.facing);
+      drawGlow(e.x + e.w / 2, e.y + 26, 58, "rgba(191, 246, 255, 0.22)");
+      drawPixelGem(e.x + e.w / 2 - 6, e.y + 18, "#bff6ff", "rgba(191, 246, 255, 0.22)");
     }
 
     function drawKnightEnemy(e, color) {
@@ -2792,6 +4067,39 @@
       pixelRect(x + 20, y + 34, e.w - 40, 24, "#321719");
       pixelRect(x - 5, y + 30, 20, 30, "#080608");
       pixelRect(x + e.w - 15, y + 30, 20, 30, "#080608");
+      pixelRect(x - 1, y + 32, 14, 24, "#67c7ff");
+      pixelRect(x + e.w - 13, y + 32, 14, 24, "#67c7ff");
+      pixelRect(x + 16, y + 66, 15, 26, "#080608");
+      pixelRect(x + e.w - 31, y + 66, 15, 26, "#080608");
+      pixelRect(x + 24, y + 9, 8, 5, "#ffdf91");
+      pixelRect(x + e.w - 32, y + 9, 8, 5, "#ffdf91");
+    }
+
+    function drawEmberImpEnemy(e, color) {
+      drawPixelPerson(e.x, e.y, e.w, e.h, color, "#ffbd5f", false, e.facing);
+      pixelRect(e.x + 2, e.y - 8, 8, 12, "#080608");
+      pixelRect(e.x + e.w - 10, e.y - 8, 8, 12, "#080608");
+      pixelRect(e.x + 4, e.y - 6, 5, 9, "#ffbd5f");
+      pixelRect(e.x + e.w - 9, e.y - 6, 5, 9, "#ffbd5f");
+    }
+
+    function drawEmberExploderEnemy(e, color) {
+      drawPixelPerson(e.x, e.y, e.w, e.h, color, "#ff5424", false, e.facing);
+      drawGlow(e.x + e.w / 2, e.y + 26, 58, "rgba(255, 212, 95, 0.22)");
+      drawPixelGem(e.x + e.w / 2 - 6, e.y + 18, "#ffd45f", "rgba(255, 212, 95, 0.22)");
+    }
+
+    function drawEmberBruteEnemy(e, color) {
+      const x = e.x;
+      const y = e.y;
+      pixelRect(x + 3, y + e.h - 3, e.w - 2, 9, "rgba(0, 0, 0, 0.5)");
+      pixelRect(x + 14, y - 4, e.w - 28, 28, "#080608");
+      pixelRect(x + 18, y, e.w - 36, 22, color);
+      pixelRect(x + 6, y + 23, e.w - 12, 46, "#080608");
+      pixelRect(x + 11, y + 27, e.w - 22, 38, color);
+      pixelRect(x + 20, y + 34, e.w - 40, 24, "#321719");
+      pixelRect(x - 5, y + 30, 20, 30, "#080608");
+      pixelRect(x + e.w - 15, y + 30, 20, 30, "#080608");
       pixelRect(x - 1, y + 32, 14, 24, "#ff5424");
       pixelRect(x + e.w - 13, y + 32, 14, 24, "#ff5424");
       pixelRect(x + 16, y + 66, 15, 26, "#080608");
@@ -2800,47 +4108,28 @@
       pixelRect(x + e.w - 32, y + 9, 8, 5, "#ffdf91");
     }
 
-    function drawKingEnemy(e, color) {
+    function drawEmberKingEnemy(e, color) {
       const x = e.x;
       const y = e.y;
       const face = e.facing > 0 ? 1 : -1;
       const pulse = Math.sin(performance.now() / 120) * 2;
-
       drawGlow(x + e.w / 2, y + 70, 190, "rgba(255, 74, 36, 0.28)");
       drawGlow(x + e.w / 2, y + 34, 112, "rgba(255, 207, 95, 0.18)");
       pixelRect(x + 5, y + e.h - 3, e.w - 10, 10, "rgba(0, 0, 0, 0.58)");
-
       pixelRect(x + 18, y + 72, 28, 70, "#080608");
       pixelRect(x + e.w - 46, y + 72, 28, 70, "#080608");
       pixelRect(x + 22, y + 77, 18, 58, "#5b170e");
       pixelRect(x + e.w - 40, y + 77, 18, 58, "#5b170e");
       pixelRect(x + 25, y + 92, 10, 42, "#ff5424");
       pixelRect(x + e.w - 35, y + 92, 10, 42, "#ff5424");
-
       pixelRect(x + 13, y + 44, e.w - 26, 68, "#080608");
       pixelRect(x + 18, y + 49, e.w - 36, 58, "#46110d");
       pixelRect(x + 28, y + 54, e.w - 56, 50, color);
-      pixelRect(x + 40, y + 63, e.w - 80, 35, "#1a0c0b");
       pixelRect(x + e.w / 2 - 13, y + 57, 26, 50, "#ff5424");
       pixelRect(x + e.w / 2 - 5, y + 50 + pulse, 10, 62, "#fff1d6");
-      pixelRect(x + e.w / 2 - 18, y + 91, 36, 8, "#ffbd5f");
-
-      pixelRect(x - 7, y + 50, 34, 52, "#080608");
-      pixelRect(x + e.w - 27, y + 50, 34, 52, "#080608");
-      pixelRect(x - 2, y + 56, 23, 38, "#5b170e");
-      pixelRect(x + e.w - 21, y + 56, 23, 38, "#5b170e");
-      pixelRect(x - 12, y + 86, 32, 13, "#ff5424");
-      pixelRect(x + e.w - 20, y + 86, 32, 13, "#ff5424");
-
       pixelRect(x + 28, y + 7, e.w - 56, 41, "#080608");
       pixelRect(x + 34, y + 12, e.w - 68, 33, color);
-      pixelRect(x + 39, y + 24, e.w - 78, 11, "#16080a");
       pixelRect(x + 47 + face * 12, y + 25, 12, 6, "#fff1d6");
-      pixelRect(x + 20, y + 2, 18, 23, "#080608");
-      pixelRect(x + e.w - 38, y + 2, 18, 23, "#080608");
-      pixelRect(x + 24, y + 7, 11, 18, "#ffbd5f");
-      pixelRect(x + e.w - 35, y + 7, 11, 18, "#ffbd5f");
-
       pixelRect(x + 27, y - 18, e.w - 54, 18, "#080608");
       pixelRect(x + 31, y - 14, 12, 16, "#ffbd5f");
       pixelRect(x + 52, y - 23, 13, 25, "#ffbd5f");
@@ -2848,24 +4137,111 @@
       pixelRect(x + e.w - 65, y - 23, 13, 25, "#ffbd5f");
       pixelRect(x + e.w - 43, y - 14, 12, 16, "#ffbd5f");
       drawPixelGem(x + e.w / 2 - 6, y - 26, "#ff5424", "rgba(255, 84, 36, 0.24)");
+    }
+
+    function drawKingEnemy(e, color) {
+      if (e.type === "frostbinder") {
+        const x = e.x;
+        const y = e.y;
+        const face = e.facing > 0 ? 1 : -1;
+        const pulse = Math.sin(performance.now() / 140) * 3;
+        drawGlow(x + e.w / 2, y + 78, e.shielded ? 270 : 210, e.shielded ? "rgba(191, 246, 255, 0.36)" : "rgba(103, 199, 255, 0.28)");
+        pixelRect(x + 8, y + e.h - 5, e.w - 16, 10, "rgba(0, 0, 0, 0.58)");
+        pixelRect(x + 42, y + 62, 18, 92, "#080608");
+        pixelRect(x + e.w - 60, y + 62, 18, 92, "#080608");
+        pixelRect(x + 46, y + 68, 10, 78, "#bff6ff");
+        pixelRect(x + e.w - 56, y + 68, 10, 78, "#bff6ff");
+        pixelRect(x + 18, y + 46, e.w - 36, 104, "#080608");
+        pixelRect(x + 24, y + 52, e.w - 48, 96, "#15304a");
+        pixelRect(x + 34, y + 58, e.w - 68, 86, color);
+        pixelRect(x + e.w / 2 - 17, y + 61, 34, 84, "#e9fbff");
+        pixelRect(x + e.w / 2 - 5, y + 70 + pulse, 10, 66, "#67c7ff");
+        pixelRect(x + 10, y + 54, 26, 58, "#080608");
+        pixelRect(x + e.w - 36, y + 54, 26, 58, "#080608");
+        pixelRect(x + 13, y + 62, 18, 42, "#bff6ff");
+        pixelRect(x + e.w - 31, y + 62, 18, 42, "#bff6ff");
+        pixelRect(x + 33, y + 13, e.w - 66, 42, "#080608");
+        pixelRect(x + 39, y + 18, e.w - 78, 34, "#e9fbff");
+        pixelRect(x + 45 + face * 12, y + 31, 10, 5, "#0b2639");
+        pixelRect(x + e.w / 2 - 30, y - 19, 60, 32, "#080608");
+        pixelRect(x + e.w / 2 - 25, y - 15, 50, 25, "#bff6ff");
+        pixelRect(x + e.w / 2 - 7, y - 42, 14, 36, "#67c7ff");
+        drawPixelGem(x + e.w / 2 - 8, y - 39, "#fff1d6", "rgba(255, 255, 255, 0.26)");
+        ctx.save();
+        ctx.translate(face > 0 ? x + e.w + 4 : x - 4, y + 96);
+        ctx.scale(face, 1);
+        ctx.rotate(-0.42 + Math.sin(performance.now() / 200) * 0.06);
+        pixelRect(-8, -112, 16, 126, "#080608");
+        pixelRect(-4, -106, 8, 116, "#bff6ff");
+        drawPixelGem(-9, -128, "#67c7ff", "rgba(103, 199, 255, 0.24)");
+        ctx.restore();
+        return;
+      }
+      const x = e.x;
+      const y = e.y;
+      const face = e.facing > 0 ? 1 : -1;
+      const pulse = Math.sin(performance.now() / 120) * 2;
+
+      drawGlow(x + e.w / 2, y + 70, 190, "rgba(103, 199, 255, 0.28)");
+      drawGlow(x + e.w / 2, y + 34, 112, "rgba(191, 246, 255, 0.18)");
+      pixelRect(x + 5, y + e.h - 3, e.w - 10, 10, "rgba(0, 0, 0, 0.58)");
+
+      pixelRect(x + 18, y + 72, 28, 70, "#080608");
+      pixelRect(x + e.w - 46, y + 72, 28, 70, "#080608");
+      pixelRect(x + 22, y + 77, 18, 58, "#15304a");
+      pixelRect(x + e.w - 40, y + 77, 18, 58, "#15304a");
+      pixelRect(x + 25, y + 92, 10, 42, "#67c7ff");
+      pixelRect(x + e.w - 35, y + 92, 10, 42, "#67c7ff");
+
+      pixelRect(x + 13, y + 44, e.w - 26, 68, "#080608");
+      pixelRect(x + 18, y + 49, e.w - 36, 58, "#15304a");
+      pixelRect(x + 28, y + 54, e.w - 56, 50, color);
+      pixelRect(x + 40, y + 63, e.w - 80, 35, "#1a0c0b");
+      pixelRect(x + e.w / 2 - 13, y + 57, 26, 50, "#67c7ff");
+      pixelRect(x + e.w / 2 - 5, y + 50 + pulse, 10, 62, "#fff1d6");
+      pixelRect(x + e.w / 2 - 18, y + 91, 36, 8, "#bff6ff");
+
+      pixelRect(x - 7, y + 50, 34, 52, "#080608");
+      pixelRect(x + e.w - 27, y + 50, 34, 52, "#080608");
+      pixelRect(x - 2, y + 56, 23, 38, "#15304a");
+      pixelRect(x + e.w - 21, y + 56, 23, 38, "#15304a");
+      pixelRect(x - 12, y + 86, 32, 13, "#67c7ff");
+      pixelRect(x + e.w - 20, y + 86, 32, 13, "#67c7ff");
+
+      pixelRect(x + 28, y + 7, e.w - 56, 41, "#080608");
+      pixelRect(x + 34, y + 12, e.w - 68, 33, color);
+      pixelRect(x + 39, y + 24, e.w - 78, 11, "#16080a");
+      pixelRect(x + 47 + face * 12, y + 25, 12, 6, "#fff1d6");
+      pixelRect(x + 20, y + 2, 18, 23, "#080608");
+      pixelRect(x + e.w - 38, y + 2, 18, 23, "#080608");
+      pixelRect(x + 24, y + 7, 11, 18, "#bff6ff");
+      pixelRect(x + e.w - 35, y + 7, 11, 18, "#bff6ff");
+
+      pixelRect(x + 27, y - 18, e.w - 54, 18, "#080608");
+      pixelRect(x + 31, y - 14, 12, 16, "#bff6ff");
+      pixelRect(x + 52, y - 23, 13, 25, "#bff6ff");
+      pixelRect(x + e.w / 2 - 7, y - 31, 14, 33, "#bff6ff");
+      pixelRect(x + e.w - 65, y - 23, 13, 25, "#bff6ff");
+      pixelRect(x + e.w - 43, y - 14, 12, 16, "#bff6ff");
+      drawPixelGem(x + e.w / 2 - 6, y - 26, "#67c7ff", "rgba(103, 199, 255, 0.24)");
 
       ctx.save();
       ctx.translate(face > 0 ? x + e.w + 8 : x - 8, y + 88);
       ctx.scale(face, 1);
       ctx.rotate(-0.76 + Math.sin(performance.now() / 180) * 0.04);
       pixelRect(-13, -98, 26, 116, "#080608");
-      pixelRect(-8, -92, 16, 104, "#9e2219");
+      pixelRect(-8, -92, 16, 104, "#347fc2");
       pixelRect(-3, -88, 7, 96, "#ffe0a0");
-      pixelRect(7, -77, 5, 74, "#ff5424");
+      pixelRect(7, -77, 5, 74, "#67c7ff");
       pixelRect(-18, 8, 36, 10, "#080608");
-      pixelRect(-14, 11, 28, 5, "#ffbd5f");
+      pixelRect(-14, 11, 28, 5, "#bff6ff");
       ctx.restore();
     }
 
     function drawPixelPerson(x, y, w, h, body, accent, player, facing = 1) {
       const dark = player ? "#171b24" : "#160b0d";
       const armor = player ? "#2f3541" : "#321719";
-      const trim = player ? "#d8d1c4" : "#ffbd5f";
+      const trim = player ? "#d8d1c4" : "#bff6ff";
       const faceDir = facing > 0 ? 1 : -1;
       pixelRect(x + w * 0.02, y + h - 4, w * 0.96, 8, "rgba(0, 0, 0, 0.42)");
       pixelRect(x + w * 0.22, y - 3, w * 0.56, h * 0.25, "#080608");
@@ -2909,12 +4285,37 @@
         pixelRect(b.x - 16, world.floor - 20, b.w + 32, 20, "rgba(255, 84, 36, 0.44)");
         return;
       }
-      const glow = b.owner === "player" ? "rgba(103, 199, 255, 0.2)" : "rgba(255, 84, 36, 0.22)";
+      if (b.kind === "icicle") {
+        const warning = b.delay > 0;
+        const flicker = Math.sin(performance.now() / 55 + b.x) * 0.5 + 0.5;
+        if (warning) {
+          drawGlow(b.x + b.w / 2, world.floor - 12, 96, "rgba(191, 246, 255, 0.18)");
+          pixelRect(b.x - 7, world.floor - 12, b.w + 14, 10, "rgba(103, 199, 255, 0.38)");
+          pixelRect(b.x + 5, world.floor - 38, b.w - 10, 6, "rgba(255, 241, 214, 0.55)");
+          pixelRect(b.x + 14, world.floor - 72, b.w - 28, 5, "rgba(191, 246, 255, 0.42)");
+          return;
+        }
+        drawGlow(b.x + b.w / 2, b.y + b.h / 2, 130, "rgba(103, 199, 255, 0.3)");
+        pixelRect(b.x - 8, b.y, b.w + 16, b.h - 12, "#080608");
+        pixelRect(b.x - 2, b.y + 4, b.w + 4, b.h - 22, "#15304a");
+        pixelRect(b.x + 7, b.y + 1, b.w - 14, b.h - 16, "#67c7ff");
+        pixelRect(b.x + 18, b.y + 5, b.w - 36, b.h - 25, "#bff6ff");
+        pixelRect(b.x + 25, b.y + 18 + flicker * 10, b.w - 50, b.h - 54, "#fff1d6");
+        pixelRect(b.x + 10, b.y + b.h - 17, b.w - 20, 14, "#bff6ff");
+        pixelRect(b.x - 16, world.floor - 20, b.w + 32, 20, "rgba(103, 199, 255, 0.3)");
+        return;
+      }
+      const glow = b.owner === "player" ? "rgba(103, 199, 255, 0.2)" : "rgba(103, 199, 255, 0.22)";
       drawGlow(b.x + b.w / 2, b.y + b.h / 2, 78, glow);
       const angle = Math.atan2(b.vy || 0, b.vx || 1);
       ctx.save();
       ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
       ctx.rotate(angle);
+      ctx.globalCompositeOperation = "screen";
+      const trailColor = b.effect === "freeze" ? "rgba(191,246,255,0.54)" : b.owner === "player" ? "rgba(255,241,214,0.28)" : "rgba(255,132,50,0.32)";
+      pixelRect(-b.w / 2 - 52, -4, 50, 8, trailColor);
+      pixelRect(-b.w / 2 - 70, -2, 34, 4, trailColor);
+      ctx.globalCompositeOperation = "source-over";
       if (b.owner === "player") {
         pixelRect(-b.w / 2 - 30, -3, 28, 6, b.color === "#67c7ff" ? "rgba(103, 199, 255, 0.28)" : "rgba(255, 241, 214, 0.22)");
         pixelRect(-b.w / 2 - 18, -6, 12, 12, "rgba(255, 255, 255, 0.12)");
@@ -2930,6 +4331,7 @@
     function drawParticle(p) {
       ctx.globalAlpha = clamp(p.life * 3, 0, 1);
       const size = p.size || (p.life > 0.22 ? 5 : 3);
+      if (p.glow) drawGlow(p.x, p.y, size * 5, p.color.includes("rgba") ? p.color : p.color === "#ff5424" ? "rgba(255,84,36,0.22)" : "rgba(191,246,255,0.2)");
       pixelRect(p.x - 1, p.y - 1, size + 2, size + 2, "rgba(0, 0, 0, 0.18)");
       pixelRect(p.x, p.y, size, size, p.color);
       ctx.globalAlpha = 1;
@@ -2957,11 +4359,11 @@
         const room = game.rooms[i];
         const optional = room.type === "treasure" || room.type === "mystery";
         const boss = room.type === "boss";
-        const fill = room.discovered ? (i === game.roomIndex ? "#ffbd5f" : optional ? "#c779ff" : boss ? "#ff4a24" : "#5d514b") : "#171317";
+        const fill = room.discovered ? (i === game.roomIndex ? "#bff6ff" : optional ? "#c779ff" : boss ? "#67c7ff" : "#5d514b") : "#171317";
         pixelOutline(x + i * 24, y, 18, 18, fill, "#080608");
         if (room.cleared) pixelRect(x + i * 24 + 5, y + 5, 8, 8, "#79d56e");
         if (optional && room.discovered && !room.cleared) pixelRect(x + i * 24 + 7, y + 3, 4, 12, "#fff1d6");
-        if (boss && room.discovered) pixelRect(x + i * 24 + 4, y + 4, 10, 3, "#ffcf5f");
+        if (boss && room.discovered) pixelRect(x + i * 24 + 4, y + 4, 10, 3, "#fff1d6");
         if (i === game.roomIndex) {
           pixelRect(x + i * 24 + 3, y - 5, 12, 3, "#fff1d6");
           pixelRect(x + i * 24 + 3, y + 20, 12, 3, "#fff1d6");
@@ -2970,7 +4372,7 @@
     }
 
     function drawBrickWall(x, y, w, h, bossRoom) {
-      pixelRect(x, y, w, h, bossRoom ? "#120b0d" : "#151217");
+      pixelRect(x, y, w, h, bossRoom ? "#061724" : "#09131d");
 
       const brickW = 40;
       const brickH = 22;
@@ -2978,18 +4380,18 @@
         for (let col = -1; col < w / brickW + 1; col += 1) {
           const bx = x + col * brickW + (row % 2 ? brickW / 2 : 0);
           const by = y + row * brickH;
-          const shade = (row + col) % 3 === 0 ? "#282026" : (row + col) % 3 === 1 ? "#1c171c" : "#151116";
+          const shade = (row + col) % 3 === 0 ? "#1a3242" : (row + col) % 3 === 1 ? "#112432" : "#0b1a25";
           pixelRect(bx + 2, by + 2, brickW - 4, brickH - 4, shade);
           pixelRect(bx + 4, by + 4, brickW - 10, 3, "rgba(255, 255, 255, 0.035)");
-          if ((row + col) % 9 === 0) pixelRect(bx + 5, by + brickH - 5, brickW - 12, 3, "rgba(255, 84, 36, 0.16)");
-          if ((row * 5 + col) % 17 === 0) pixelRect(bx + 18, by + 7, 5, 5, "rgba(255, 189, 95, 0.2)");
+          if ((row + col) % 9 === 0) pixelRect(bx + 5, by + brickH - 5, brickW - 12, 3, "rgba(103, 199, 255, 0.16)");
+          if ((row * 5 + col) % 17 === 0) pixelRect(bx + 18, by + 7, 5, 5, "rgba(191, 246, 255, 0.2)");
         }
       }
 
       pixelRect(0, 0, world.roomW, 58, "#050405");
       pixelRect(0, world.floor + 44, world.roomW, 90, "#050405");
-      pixelRect(0, 96, world.roomW, 5, "rgba(255, 84, 36, 0.34)");
-      pixelRect(0, world.floor + 43, world.roomW, 4, "rgba(255, 84, 36, 0.34)");
+      pixelRect(0, 96, world.roomW, 5, "rgba(103, 199, 255, 0.34)");
+      pixelRect(0, world.floor + 43, world.roomW, 4, "rgba(103, 199, 255, 0.34)");
     }
 
     function drawArches(bossRoom) {
@@ -3000,8 +4402,8 @@
       ];
 
       arches.forEach((arch, index) => {
-        drawGlow(arch.x + arch.w / 2, arch.y + arch.h * 0.62, bossRoom && index === 1 ? 180 : 120, bossRoom && index === 1 ? "rgba(255, 84, 36, 0.22)" : "rgba(255, 84, 36, 0.09)");
-        ctx.fillStyle = bossRoom && index === 1 ? "rgba(255, 84, 36, 0.38)" : "rgba(255, 84, 36, 0.2)";
+        drawGlow(arch.x + arch.w / 2, arch.y + arch.h * 0.62, bossRoom && index === 1 ? 180 : 120, bossRoom && index === 1 ? "rgba(103, 199, 255, 0.22)" : "rgba(103, 199, 255, 0.09)");
+        ctx.fillStyle = bossRoom && index === 1 ? "rgba(103, 199, 255, 0.38)" : "rgba(103, 199, 255, 0.2)";
         ctx.fillRect(arch.x, arch.y + arch.h * 0.32, arch.w, arch.h * 0.68);
         ctx.beginPath();
         ctx.arc(arch.x + arch.w / 2, arch.y + arch.w / 2, arch.w / 2, Math.PI, 0);
@@ -3018,16 +4420,16 @@
         ctx.stroke();
 
         for (let i = 0; i < 4; i += 1) {
-          pixelRect(arch.x + 24 + i * 36, arch.y + arch.h - 90, 12, 70, "rgba(255, 189, 95, 0.24)");
+          pixelRect(arch.x + 24 + i * 36, arch.y + arch.h - 90, 12, 70, "rgba(191, 246, 255, 0.24)");
           pixelRect(arch.x + 27 + i * 36, arch.y + arch.h - 82, 4, 54, "rgba(255, 241, 214, 0.18)");
         }
       });
 
-      drawVolcano(640, 420, bossRoom);
+      drawFrozenSpire(640, 420, bossRoom);
     }
 
-    function drawVolcano(x, y, bossRoom) {
-      drawGlow(x, y - 100, bossRoom ? 260 : 180, bossRoom ? "rgba(255, 84, 36, 0.32)" : "rgba(255, 84, 36, 0.18)");
+    function drawFrozenSpire(x, y, bossRoom) {
+      drawGlow(x, y - 100, bossRoom ? 260 : 180, bossRoom ? "rgba(103, 199, 255, 0.32)" : "rgba(103, 199, 255, 0.18)");
       ctx.fillStyle = "#090506";
       ctx.beginPath();
       ctx.moveTo(x - 135, y + 88);
@@ -3036,7 +4438,7 @@
       ctx.lineTo(x + 146, y + 88);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#1a0c0b";
+      ctx.fillStyle = "#0b2232";
       ctx.beginPath();
       ctx.moveTo(x - 115, y + 80);
       ctx.lineTo(x - 22, y - 98);
@@ -3044,10 +4446,22 @@
       ctx.lineTo(x + 124, y + 80);
       ctx.closePath();
       ctx.fill();
-      pixelRect(x - 14, y - 98, 28, 70, "#ff5424");
-      pixelRect(x - 5, y - 110, 10, 82, "rgba(255, 189, 95, 0.72)");
-      pixelRect(x - 72, y + 34, 36, 7, "rgba(255, 84, 36, 0.3)");
-      pixelRect(x + 36, y + 12, 52, 7, "rgba(255, 84, 36, 0.24)");
+      pixelRect(x - 14, y - 98, 28, 70, "#67c7ff");
+      pixelRect(x - 5, y - 110, 10, 82, "rgba(255, 241, 214, 0.72)");
+      pixelRect(x - 72, y + 34, 36, 7, "rgba(103, 199, 255, 0.3)");
+      pixelRect(x + 36, y + 12, 52, 7, "rgba(103, 199, 255, 0.24)");
+    }
+
+    function drawIceFalls(bossRoom) {
+      const falls = bossRoom ? [190, 760, 1005, 1180] : [740, 1000];
+      falls.forEach((x, index) => {
+        drawGlow(x + 10, 350, 110, "rgba(103, 199, 255, 0.24)");
+        pixelRect(x - 5, 100, 38, 510, "#06121b");
+        pixelRect(x, 100, 28, 510, "#15304a");
+        pixelRect(x + 6, 100, 16, 510, "#67c7ff");
+        pixelRect(x + 11, 100 + ((performance.now() / 20 + index * 40) % 70), 6, 70, "#bff6ff");
+        pixelRect(x + 17, 100 + ((performance.now() / 34 + index * 27) % 120), 4, 55, "#fff1d6");
+      });
     }
 
     function drawLavaFalls(bossRoom) {
@@ -3062,9 +4476,99 @@
       });
     }
 
-    function drawRoomDecor(room) {
+    function drawLavaRiver(y, wave, strength) {
+      drawGlow(world.roomW / 2, y + 60, 420, `rgba(255, 84, 36, ${0.12 * strength})`);
+      ctx.fillStyle = `rgba(116, 29, 17, ${0.92 * strength})`;
+      ctx.beginPath();
+      ctx.moveTo(0, world.roomH);
+      for (let x = 0; x <= world.roomW; x += 48) ctx.lineTo(x, y + Math.sin(performance.now() / 260 + x / wave) * 14);
+      ctx.lineTo(world.roomW, world.roomH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 84, 36, ${0.58 * strength})`;
+      ctx.beginPath();
+      ctx.moveTo(0, world.roomH);
+      for (let x = 0; x <= world.roomW; x += 34) ctx.lineTo(x, y + 8 + Math.sin(performance.now() / 220 + x / (wave * 0.7)) * 9);
+      ctx.lineTo(world.roomW, world.roomH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 207, 95, ${0.48 * strength})`;
+      for (let x = 20; x < world.roomW; x += 120) {
+        pixelRect((x + performance.now() / 18) % world.roomW, y + 20 + Math.sin(x) * 8, 58, 5, ctx.fillStyle);
+        pixelRect((x + performance.now() / 25 + 42) % world.roomW, y + 42 + Math.cos(x) * 9, 26, 3, "rgba(255, 241, 214, 0.45)");
+      }
+    }
+
+    function drawEmberBrickWall(x, y, w, h, bossRoom) {
+      pixelRect(x, y, w, h, bossRoom ? "#120b0d" : "#151217");
+      const brickW = 40;
+      const brickH = 22;
+      for (let row = 0; row < h / brickH; row += 1) {
+        for (let col = -1; col < w / brickW + 1; col += 1) {
+          const bx = x + col * brickW + (row % 2 ? brickW / 2 : 0);
+          const by = y + row * brickH;
+          const shade = (row + col) % 3 === 0 ? "#282026" : (row + col) % 3 === 1 ? "#1c171c" : "#151116";
+          pixelRect(bx + 2, by + 2, brickW - 4, brickH - 4, shade);
+          if ((row + col) % 9 === 0) pixelRect(bx + 5, by + brickH - 5, brickW - 12, 3, "rgba(255, 84, 36, 0.16)");
+        }
+      }
+      pixelRect(0, 0, world.roomW, 58, "#050405");
+      pixelRect(0, world.floor + 44, world.roomW, 90, "#050405");
+      pixelRect(0, 96, world.roomW, 5, "rgba(255, 84, 36, 0.34)");
+      pixelRect(0, world.floor + 43, world.roomW, 4, "rgba(255, 84, 36, 0.34)");
+    }
+
+    function drawEmberArches(bossRoom) {
+      const arches = [{ x: 290, y: 146, w: 160, h: 330 }, { x: 548, y: 130, w: 210, h: 355 }, { x: 830, y: 150, w: 170, h: 330 }];
+      arches.forEach((arch, index) => {
+        drawGlow(arch.x + arch.w / 2, arch.y + arch.h * 0.62, bossRoom && index === 1 ? 180 : 120, bossRoom && index === 1 ? "rgba(255, 84, 36, 0.22)" : "rgba(255, 84, 36, 0.09)");
+        ctx.fillStyle = bossRoom && index === 1 ? "rgba(255, 84, 36, 0.38)" : "rgba(255, 84, 36, 0.2)";
+        ctx.fillRect(arch.x, arch.y + arch.h * 0.32, arch.w, arch.h * 0.68);
+      });
+      drawGlow(640, 320, bossRoom ? 260 : 180, bossRoom ? "rgba(255, 84, 36, 0.32)" : "rgba(255, 84, 36, 0.18)");
+    }
+
+    function drawEmberRoomDecor(room) {
       drawBanner(150, 226, "#801d1d");
       drawBanner(1118, 210, room.type === "boss" ? "#9b241c" : "#6c1c25");
+      drawChains(128, 84, 278, 0.55);
+      drawChains(860, 82, 1000, 0.65);
+      drawCage(390, 192);
+      drawHangingPlatform(828, 300);
+      drawTorch(72, 405);
+      drawTorch(1070, 410);
+      drawSkullPile(1100, 544);
+      if (room.type === "boss") drawThrone(610, 470);
+      else drawPedestal(612, 530, room.type === "mystery" ? "#c779ff" : "#ff5424");
+    }
+
+    function drawEmberGemVeins(bossRoom) {
+      const color = bossRoom ? "#ffbd5f" : "#67c7ff";
+      for (let i = 0; i < 9; i += 1) {
+        const x = 90 + i * 138;
+        const y = 162 + (i % 3) * 74;
+        pixelRect(x, y, 18, 7, color);
+        pixelRect(x + 18, y + 5, 30, 5, "rgba(255, 241, 214, 0.36)");
+      }
+    }
+
+    function drawEmberCracks(bossRoom) {
+      ctx.strokeStyle = bossRoom ? "rgba(255, 74, 36, 0.42)" : "rgba(255, 132, 50, 0.24)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 14; i += 1) {
+        const x = 48 + i * 92;
+        const y = 360 + (i % 4) * 36;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 26, y + 38);
+        ctx.lineTo(x + 10, y + 76);
+        ctx.stroke();
+      }
+    }
+
+    function drawRoomDecor(room) {
+      drawBanner(150, 226, "#15304a");
+      drawBanner(1118, 210, room.type === "boss" ? "#1e7bb0" : "#21465f");
       drawChains(128, 84, 278, 0.55);
       drawChains(860, 82, 1000, 0.65);
       drawCage(390, 192);
@@ -3080,12 +4584,12 @@
       } else if (room.type === "mystery") {
         drawPedestal(612, 530, "#c779ff");
       } else {
-        drawPedestal(612, 530, "#ff5424");
+        drawPedestal(612, 530, "#67c7ff");
       }
     }
 
     function drawGemVeins(bossRoom) {
-      const color = bossRoom ? "#ffbd5f" : "#67c7ff";
+      const color = bossRoom ? "#bff6ff" : "#67c7ff";
       for (let i = 0; i < 9; i += 1) {
         const x = 90 + i * 138;
         const y = 162 + (i % 3) * 74;
@@ -3093,7 +4597,7 @@
         pixelRect(x, y, 18, 7, color);
         pixelRect(x + 18, y + 5, 30, 5, "rgba(255, 241, 214, 0.36)");
         pixelRect(x + 43, y + 10, 16, 4, color);
-        drawGlow(x + 24, y + 8, bossRoom ? 54 : 42, bossRoom ? "rgba(255, 189, 95, 0.12)" : "rgba(103, 199, 255, 0.1)");
+        drawGlow(x + 24, y + 8, bossRoom ? 54 : 42, bossRoom ? "rgba(191, 246, 255, 0.12)" : "rgba(103, 199, 255, 0.1)");
         ctx.globalAlpha = 1;
       }
     }
@@ -3166,12 +4670,12 @@
     }
 
     function drawTorch(x, y) {
-      drawGlow(x + 10, y, 125, "rgba(255, 142, 35, 0.35)");
+      drawGlow(x + 10, y, 125, "rgba(103, 199, 255, 0.35)");
       ctx.fillStyle = "#6a4a2e";
       ctx.fillRect(x, y + 22, 20, 52);
-      ctx.fillStyle = "#ff5424";
+      ctx.fillStyle = "#67c7ff";
       ctx.fillRect(x - 4, y, 28, 28);
-      ctx.fillStyle = "#ffbd5f";
+      ctx.fillStyle = "#bff6ff";
       ctx.fillRect(x + 4, y - 10, 12, 34);
     }
 
@@ -3188,18 +4692,18 @@
     }
 
     function drawThrone(x, y) {
-      drawGlow(x + 38, y + 20, 110, "rgba(255, 84, 36, 0.18)");
+      drawGlow(x + 38, y + 20, 110, "rgba(103, 199, 255, 0.18)");
       ctx.fillStyle = "#100b0b";
       ctx.fillRect(x, y - 70, 86, 120);
-      ctx.fillStyle = "#5a2a20";
+      ctx.fillStyle = "#15304a";
       ctx.fillRect(x + 12, y - 55, 62, 92);
-      ctx.fillStyle = "#ffbd5f";
+      ctx.fillStyle = "#bff6ff";
       ctx.fillRect(x + 24, y - 74, 10, 34);
       ctx.fillRect(x + 52, y - 74, 10, 34);
     }
 
     function drawPedestal(x, y, color) {
-      drawGlow(x + 24, y - 20, 80, color === "#c779ff" ? "rgba(199, 121, 255, 0.22)" : "rgba(255, 84, 36, 0.2)");
+      drawGlow(x + 24, y - 20, 80, color === "#c779ff" ? "rgba(199, 121, 255, 0.22)" : "rgba(103, 199, 255, 0.2)");
       ctx.fillStyle = "#191115";
       ctx.fillRect(x, y, 48, 54);
       ctx.fillStyle = "#51413a";
@@ -3222,9 +4726,9 @@
       ctx.fill();
     }
 
-    function drawLavaRiver(y, wave, strength) {
-      drawGlow(world.roomW / 2, y + 60, 420, `rgba(255, 84, 36, ${0.12 * strength})`);
-      ctx.fillStyle = `rgba(116, 29, 17, ${0.92 * strength})`;
+    function drawIceRiver(y, wave, strength) {
+      drawGlow(world.roomW / 2, y + 60, 420, `rgba(103, 199, 255, ${0.12 * strength})`);
+      ctx.fillStyle = `rgba(10, 51, 76, ${0.92 * strength})`;
       ctx.beginPath();
       ctx.moveTo(0, world.roomH);
       for (let x = 0; x <= world.roomW; x += 48) {
@@ -3234,7 +4738,7 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = `rgba(255, 84, 36, ${0.58 * strength})`;
+      ctx.fillStyle = `rgba(103, 199, 255, ${0.58 * strength})`;
       ctx.beginPath();
       ctx.moveTo(0, world.roomH);
       for (let x = 0; x <= world.roomW; x += 34) {
@@ -3244,7 +4748,7 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = `rgba(255, 207, 95, ${0.48 * strength})`;
+      ctx.fillStyle = `rgba(191, 246, 255, ${0.48 * strength})`;
       for (let x = 20; x < world.roomW; x += 120) {
         pixelRect((x + performance.now() / 18) % world.roomW, y + 20 + Math.sin(x) * 8, 58, 5, ctx.fillStyle);
         pixelRect((x + performance.now() / 25 + 42) % world.roomW, y + 42 + Math.cos(x) * 9, 26, 3, "rgba(255, 241, 214, 0.45)");
@@ -3252,7 +4756,7 @@
     }
 
     function drawCracks(bossRoom) {
-      ctx.strokeStyle = bossRoom ? "rgba(255, 74, 36, 0.42)" : "rgba(255, 132, 50, 0.24)";
+      ctx.strokeStyle = bossRoom ? "rgba(103, 199, 255, 0.42)" : "rgba(158, 229, 255, 0.24)";
       ctx.lineWidth = 3;
       for (let i = 0; i < 14; i += 1) {
         const x = 48 + i * 92;
@@ -3282,21 +4786,39 @@
       for (let i = 0; i < count; i += 1) {
         const x = (i * 83 + performance.now() / (20 + (i % 7))) % world.roomW;
         const y = (world.roomH + i * 41 - performance.now() / (15 + (i % 5))) % world.roomH;
+        ctx.fillStyle = i % 4 === 0 ? `rgba(255, 241, 214, ${alpha})` : `rgba(103, 199, 255, ${alpha * 0.6})`;
+        ctx.fillRect(x, y, i % 3 === 0 ? 5 : 3, i % 3 === 0 ? 5 : 3);
+      }
+    }
+
+    function drawSnowDrift(count, alpha) {
+      for (let i = 0; i < count; i += 1) {
+        const x = (i * 89 + performance.now() / (26 + (i % 6))) % world.roomW;
+        const y = (world.roomH + i * 47 + performance.now() / (18 + (i % 5))) % world.roomH;
+        ctx.fillStyle = i % 4 === 0 ? `rgba(255, 255, 255, ${alpha})` : `rgba(191, 246, 255, ${alpha * 0.62})`;
+        ctx.fillRect(x, y, i % 3 === 0 ? 5 : 3, i % 3 === 0 ? 5 : 3);
+      }
+    }
+
+    function drawFireSparks(count, alpha) {
+      for (let i = 0; i < count; i += 1) {
+        const x = (i * 83 + performance.now() / (20 + (i % 7))) % world.roomW;
+        const y = (world.roomH + i * 41 - performance.now() / (15 + (i % 5))) % world.roomH;
         ctx.fillStyle = i % 4 === 0 ? `rgba(255, 207, 95, ${alpha})` : `rgba(255, 84, 36, ${alpha * 0.6})`;
         ctx.fillRect(x, y, i % 3 === 0 ? 5 : 3, i % 3 === 0 ? 5 : 3);
       }
     }
 
     function drawDoor(x, y, color, open) {
-      drawGlow(x + 28, y + 64, open ? 130 : 82, open ? "rgba(255, 189, 95, 0.24)" : "rgba(255, 74, 36, 0.16)");
+      drawGlow(x + 28, y + 64, open ? 130 : 82, open ? "rgba(191, 246, 255, 0.24)" : "rgba(103, 199, 255, 0.16)");
       pixelRect(x - 12, y - 15, 78, 160, "#070506");
       pixelRect(x - 7, y - 10, 68, 152, "#120d10");
       pixelRect(x, y, 54, 142, color);
       pixelRect(x + 5, y + 8, 44, 134, "rgba(0, 0, 0, 0.24)");
       pixelRect(x + 10, y + 18, 34, 124, open ? "#120d10" : "rgba(0, 0, 0, 0.55)");
       pixelRect(x + 6, y + 5, 42, 8, "rgba(255, 241, 214, 0.16)");
-      pixelRect(x + 22, y + 60, 10, 20, open ? "#ffbd5f" : "#ff4a24");
-      pixelRect(x + 18, y + 88, 18, 5, open ? "#fff1d6" : "rgba(255, 74, 36, 0.55)");
+      pixelRect(x + 22, y + 60, 10, 20, open ? "#bff6ff" : "#67c7ff");
+      pixelRect(x + 18, y + 88, 18, 5, open ? "#fff1d6" : "rgba(103, 199, 255, 0.55)");
       for (let i = 0; i < 4; i += 1) {
         pixelRect(x + 6 + i * 12, y + 28, 3, 86, "rgba(0, 0, 0, 0.28)");
       }
@@ -3316,8 +4838,8 @@
       ctx.translate(handX, handY);
       ctx.scale(right ? 1 : -1, 1);
       ctx.rotate(frame.angle);
-      ctx.shadowColor = w.type === "greatblade" ? "rgba(255, 74, 36, 0.38)" : "rgba(0, 0, 0, 0.35)";
-      ctx.shadowBlur = w.type === "greatblade" ? 8 : 3;
+      ctx.shadowColor = w.type === "greatblade" ? "rgba(255, 84, 36, 0.42)" : w.type === "froststaff" ? "rgba(191, 246, 255, 0.42)" : "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = w.type === "greatblade" || w.type === "froststaff" ? 10 : 3;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, sx, sy, tile, tile, frame.ox, frame.oy, frame.size, frame.size);
       ctx.shadowBlur = 0;
@@ -3339,6 +4861,7 @@
       const handle = "#5b392f";
       const accent = w.color;
       const shine = "#fff1d6";
+      const swingGlow = w.type === "froststaff" ? "rgba(191, 246, 255, 0.34)" : w.type === "greatblade" ? "rgba(255, 84, 36, 0.34)" : "rgba(255, 241, 214, 0.24)";
 
       function block(px, py, bw, bh, color) {
         ctx.fillStyle = color;
@@ -3348,7 +4871,9 @@
       function drawGuard(width) {
         block(-width / 2 - 3, -2, width + 6, 8, outline);
         block(-width / 2, 0, width, 4, metalDark);
+        block(-width / 2 + 3, -1, width - 6, 2, shine);
         block(-5, -7, 10, 16, accent);
+        block(-2, -9, 4, 20, shine);
       }
 
       function drawPommel(y) {
@@ -3359,8 +4884,29 @@
       if (w.type === "shield") drawGlow(handX + (right ? 9 : -9), handY + 14, 62, "rgba(121, 169, 255, 0.16)");
       if (w.type === "bow") drawGlow(handX + (right ? 14 : -14), handY + 4, 56, "rgba(154, 214, 125, 0.14)");
       if (w.type === "staff") drawGlow(handX + (right ? 10 : -10), handY - 28, 74, "rgba(199, 121, 255, 0.24)");
+      if (w.type === "froststaff") drawGlow(handX + (right ? 10 : -10), handY - 28, 88, "rgba(191, 246, 255, 0.3)");
       if (w.type === "wand" || w.type === "crossbow") drawGlow(handX + (right ? 14 : -14), handY - 6, 60, "rgba(103, 199, 255, 0.18)");
-      if (w.type === "greatblade") drawGlow(handX + (right ? 19 : -19), handY - 29, 85, "rgba(255, 74, 36, 0.28)");
+      if (w.type === "greatblade") drawGlow(handX + (right ? 19 : -19), handY - 29, 98, "rgba(255, 84, 36, 0.3)");
+
+      if (swing > 0.04) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.translate(handX, handY);
+        ctx.scale(right ? 1 : -1, 1);
+        ctx.rotate(aimAngle + (swing - 0.35) * 1.4);
+        ctx.globalAlpha = clamp(swing, 0, 1);
+        ctx.strokeStyle = swingGlow;
+        ctx.lineWidth = w.type === "greatblade" || w.type === "hammer" ? 16 : 9;
+        ctx.beginPath();
+        ctx.arc(0, 2, w.type === "dagger" ? 42 : w.type === "greatblade" ? 76 : 58, -0.9, 0.82);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
+        ctx.beginPath();
+        ctx.arc(0, 2, w.type === "dagger" ? 36 : w.type === "greatblade" ? 66 : 50, -0.68, 0.56);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.save();
       ctx.translate(handX, handY);
@@ -3405,18 +4951,25 @@
         return;
       }
 
-      if (w.type === "staff") {
+      if (w.type === "staff" || w.type === "froststaff") {
         ctx.rotate(bladeAim - 0.1 - swing * 0.2);
         block(-6, -35, 12, 76, outline);
-        block(-3, -32, 6, 72, "#6f4630");
+        block(-3, -32, 6, 72, w.type === "froststaff" ? "#15304a" : "#6f4630");
         block(-11, -48, 22, 18, outline);
         block(-7, -44, 14, 10, accent);
-        block(-3, -54, 6, 12, shine);
-        block(-17, -35, 10, 9, metalDark);
-        block(7, -35, 10, 9, metalDark);
+        block(-14, -42, 28, 4, w.type === "froststaff" ? "#e9fbff" : "#ffdf91");
+        block(-18, -51, 8, 8, outline);
+        block(10, -51, 8, 8, outline);
+        block(-15, -49, 5, 5, accent);
+        block(10, -49, 5, 5, accent);
+        block(-3, -54, 6, 12, w.type === "froststaff" ? "#bff6ff" : shine);
+        block(-6, -61, 12, 8, outline);
+        block(-3, -64, 6, 11, w.type === "froststaff" ? "#fff1d6" : accent);
+        block(-17, -35, 10, 9, w.type === "froststaff" ? "#67c7ff" : metalDark);
+        block(7, -35, 10, 9, w.type === "froststaff" ? "#67c7ff" : metalDark);
         if (swing > 0.1) {
           block(14, -54, 12, 4, "rgba(255, 241, 214, 0.78)");
-          block(24, -50, 8, 4, "rgba(199, 121, 255, 0.72)");
+          block(24, -50, 8, 4, w.type === "froststaff" ? "rgba(103, 199, 255, 0.72)" : "rgba(199, 121, 255, 0.72)");
         }
         ctx.restore();
         return;
@@ -3511,12 +5064,17 @@
 
       if (w.type === "greatblade") {
         ctx.rotate(bladeAim - 0.12 + swing * 1.05);
-        block(-13, -63, 26, 84, outline);
-        block(-8, -58, 16, 72, "#b7422e");
-        block(-3, -54, 7, 66, metal);
-        block(7, -48, 5, 52, "#ff6a35");
+        block(-15, -66, 30, 88, outline);
+        block(-11, -61, 22, 78, "#7c1f18");
+        block(-7, -58, 14, 74, "#b7422e");
+        block(-2, -54, 6, 68, metal);
+        block(7, -50, 5, 56, "#ff6a35");
+        block(-12, -38, 24, 5, "#ffbd5f");
+        block(-12, -16, 24, 5, "#ff5424");
+        block(-12, 6, 22, 5, "#ffbd5f");
         block(-8, -72, 16, 13, outline);
         block(-4, -77, 8, 11, accent);
+        block(-2, -84, 4, 8, "#fff1d6");
         drawGuard(42);
         block(-5, 8, 10, 32, outline);
         block(-2, 11, 5, 25, handle);
@@ -3530,12 +5088,13 @@
       }
 
       ctx.rotate(bladeAim - 0.08 + swing * 0.88);
-      block(-5, -47, 10, 56, outline);
-      block(-3, -43, 6, 48, metalDark);
-      block(0, -41, 3, 45, metal);
-      block(3, -34, 2, 30, shine);
-      block(-4, -55, 8, 9, outline);
-      block(-2, -59, 4, 7, metal);
+      block(-6, -49, 12, 60, outline);
+      block(-4, -45, 8, 52, metalDark);
+      block(-1, -43, 4, 49, metal);
+      block(3, -36, 2, 34, shine);
+      block(-5, -57, 10, 11, outline);
+      block(-2, -63, 5, 9, metal);
+      block(-7, -48, 3, 30, "#fff1d6");
       block(-18, 1, 36, 7, outline);
       block(-15, 3, 30, 3, metalDark);
       block(-4, -2, 8, 13, accent);
@@ -3552,13 +5111,14 @@
 
     function drawEnemyDetails(e) {
       if (e.role === "ranged") {
+        const frozen = e.type !== "imp";
         pixelRect(e.x + 7, e.y + 12, 7, 7, "#ffdf91");
         pixelRect(e.x + e.w - 14, e.y + 12, 7, 7, "#ffdf91");
-        pixelRect(e.x + e.w / 2 - 3, e.y - 8, 6, 13, "#ff5424");
+        pixelRect(e.x + e.w / 2 - 3, e.y - 8, 6, 13, frozen ? "#67c7ff" : "#ff5424");
       }
       if (e.role === "guard") {
         pixelOutline(e.x + (e.facing > 0 ? e.w - 14 : -3), e.y + 22, 16, 36, "#d8d1c4");
-        pixelRect(e.x + (e.facing > 0 ? e.w - 10 : 1), e.y + 29, 8, 8, "#ffbd5f");
+        pixelRect(e.x + (e.facing > 0 ? e.w - 10 : 1), e.y + 29, 8, 8, e.type === "knight" ? "#ffbd5f" : "#bff6ff");
       }
       if (e.role === "flying") {
         pixelRect(e.x - 10, e.y + 9, 16, 7, "#080608");
@@ -3567,12 +5127,13 @@
         pixelRect(e.x + e.w - 5, e.y + 11, 12, 4, "#bd75ff");
       }
       if (e.role === "explode") {
-        drawPixelGem(e.x + e.w / 2 - 6, e.y + 18, "#ffd45f", "rgba(255, 212, 95, 0.2)");
+        drawPixelGem(e.x + e.w / 2 - 6, e.y + 18, e.type === "exploder" ? "#ffd45f" : "#bff6ff", e.type === "exploder" ? "rgba(255, 212, 95, 0.2)" : "rgba(191, 246, 255, 0.2)");
       }
       if (e.role === "boss") {
-        const phase = e.hp / e.maxHp < 0.2 ? "#fff1d6" : e.hp / e.maxHp < 0.5 ? "#ffbd5f" : "#ff5424";
-        pixelRect(e.x + 14, e.y + 38, 13, 62, "rgba(255, 189, 95, 0.28)");
-        pixelRect(e.x + e.w - 27, e.y + 38, 13, 62, "rgba(255, 189, 95, 0.28)");
+        const frozen = e.type === "frostbinder";
+        const phase = frozen ? (e.shielded ? "#fff1d6" : e.hp / e.maxHp < 0.5 ? "#bff6ff" : "#67c7ff") : (e.hp / e.maxHp < 0.2 ? "#fff1d6" : e.hp / e.maxHp < 0.5 ? "#ffbd5f" : "#ff5424");
+        pixelRect(e.x + 14, e.y + 38, 13, 62, frozen ? "rgba(191, 246, 255, 0.28)" : "rgba(255, 189, 95, 0.28)");
+        pixelRect(e.x + e.w - 27, e.y + 38, 13, 62, frozen ? "rgba(191, 246, 255, 0.28)" : "rgba(255, 189, 95, 0.28)");
         pixelRect(e.x + e.w / 2 - 34, e.y + 105, 68, 9, phase);
       }
     }
@@ -3585,7 +5146,25 @@
       ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
 
+    function chooseDungeon(key) {
+      if (game && game.active) {
+        setMessage("Finish this run before changing dungeons.");
+        return;
+      }
+      if (!canEnterDungeon(key)) {
+        selectedDungeon = "ember";
+        syncUi();
+        setMessage("Frozen Caverns is for staff-room playtesters first. Enter code 1444 to unlock it.");
+        return;
+      }
+      selectedDungeon = key;
+      syncUi();
+      setMessage(`${dungeons[key].name} selected.`);
+    }
+
     document.getElementById("startButton").addEventListener("click", startRun);
+    document.getElementById("selectFrozen").addEventListener("click", () => chooseDungeon("frozen"));
+    document.getElementById("selectEmber").addEventListener("click", () => chooseDungeon("ember"));
     document.getElementById("modalButton").addEventListener("click", returnToHub);
     document.getElementById("staffExitButton").addEventListener("click", returnToHub);
     document.getElementById("fullscreenButton").addEventListener("click", () => {
@@ -3599,15 +5178,32 @@
       }
     });
     document.getElementById("buyBossWeapon").addEventListener("click", () => {
-      if (save.coins < 100 || save.bossUnlocked) return;
-      const existing = save.weapons.find((owned) => owned.type === "greatblade");
-      const weapon = existing || makeWeapon("greatblade", "Boss");
+      const dungeon = dungeons[selectedDungeon];
+      if (!canEnterDungeon(selectedDungeon)) {
+        selectedDungeon = "ember";
+        syncUi();
+        setMessage("Frozen Caverns is playtester-only. Enter the staff room with code 1444 to unlock it.");
+        return;
+      }
+      if (save.bossUnlocked[selectedDungeon]) {
+        setMessage(`${dungeon.weaponName} is owned. Entering ${dungeon.name}.`);
+        startRun();
+        return;
+      }
+      if (save.coins < 100) {
+        setMessage(`You need 100 ${dungeon.coin} to unlock ${dungeon.weaponName}. Entering ${dungeon.name} anyway.`);
+        startRun();
+        return;
+      }
+      const existing = save.weapons.find((owned) => owned.type === dungeon.weaponType);
+      const weapon = existing || makeWeapon(dungeon.weaponType, "Boss");
+      weapon.name = dungeon.weaponName;
       save.coins -= 100;
-      save.bossUnlocked = true;
+      save.bossUnlocked[selectedDungeon] = true;
       if (!existing) save.weapons.push(weapon);
       save.selectedWeaponId = weapon.id;
       saveGame();
-      setMessage("Molten Greatblade unlocked.");
+      setMessage(`${dungeon.weaponName} unlocked.`);
     });
 
     function secretDigit(event) {
@@ -3621,7 +5217,7 @@
       const digit = secretDigit(event);
       if (digit) {
         secretCode = (secretCode + digit).slice(-4);
-        if (secretCode === "1476") {
+        if (secretCode === "1444") {
           event.preventDefault();
           secretCode = "";
           enterStaffRoom();
